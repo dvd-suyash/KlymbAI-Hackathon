@@ -1,6 +1,6 @@
-// Ten full packets from tricky.json and tricky2.json, plus variants in which one or two records change and so does the answer.
+// Fifteen full packets from tricky.json, tricky2.json and tricky3.json, plus variants in which one or two records change and so does the answer.
 import { readFileSync } from "node:fs";
-const cases = ["./tricky.json", "./tricky2.json"].flatMap((f) => JSON.parse(readFileSync(new URL(f, import.meta.url))).cases);
+const cases = ["./tricky.json", "./tricky2.json", "./tricky3.json"].flatMap((f) => JSON.parse(readFileSync(new URL(f, import.meta.url))).cases);
 const base = cases.map(({ request, expected }) => ({ id: request.case_id, decision: expected.decision, accept: [expected.evidence], request }));
 const vary = (n, name, decision, accept, changes) => {
   const { request } = base[n - 1], id = `${request.case_id}-${name}`;

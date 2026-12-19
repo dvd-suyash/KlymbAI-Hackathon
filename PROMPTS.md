@@ -112,7 +112,22 @@ How this entry was steered, tested and revised. Built on 19 December 2026 with C
 
     Five more packets followed. The live site solved 2 of the 5 every time.
 
-Two messages are left out because they contained Gemini keys. The second, at about 11:08 PM, gave the AI a key from a separate project. It now serves the live app in place of the first key, and it allowed the full retest below.
+28. **12:50 AM**
+    > can we maybe pick an llm and then train it, and then host that somewhere for free and then somehow redirectour requests to that? will that work better and produce more accurate results? dont implement just discuss for now
+
+    The AI advised against it: about 170 cases would teach our tricks, not the judges', and the models we could train and host for free are weaker.
+29. **12:58 AM**
+    > so we are using the breaking into smaller parts method right? or are we still going with the gemini models?
+30. **1:02 AM**
+    > ok let me write more difficult test cases and then if our new system functions nicely then we go ahead and push. ok?
+
+    I made the release depend on cases the new version had never seen. The AI set the bar before the results: 85 or more on the first try.
+31. **1:16 AM**
+    > here are the new ones i wrote. update prompts.md on what has happened here up till now. use this new batch and treat it as mock. evaluate all models and systems on this new batch and then determine what will be the best approach and fallbacks. also, remember to test and improve the cloudfare models as well as soon as the limits reset there. test everything and keep results ready for me to view. [...]
+
+    Five more packets followed, used as a mock of judging. I then slept while the AI tested.
+
+Three messages are left out: one at my choice, and two because they contained Gemini keys. The second of those, at about 11:08 PM, gave the AI a key from a separate project. It now serves the live app in place of the first key, and it allowed the full retest below.
 
 ## First round of testing
 
@@ -212,6 +227,41 @@ Prompt 27 led to this. The AI worked out the answers first and agreed with all f
 | The withheld result and the reversed correction scored 100 each time | Nothing |
 
 The AI then wrote 14 variants of these packets, with answers fixed first. The instructions to the model didn't change.
+
+## A second checker
+
+Both of my batches scored in the mid-60s the first time and 100 only after fixes. Each trick needed its own fix, because the first reader can only record rules it has fields for. So a second, independent checker was added: it lists every requirement in plain words and settles them one by one. If the two disagree, a third call looks at the exact point in dispute. Code still decides and picks the proof.
+
+To measure it fairly, the AI ran it on cases no fix had been made for:
+
+| Test | One reader | With the checker |
+|---|---|---|
+| My first ten packets, on the version from before their fixes, Gemini 3.1 Flash-Lite | 72 | 91 |
+| The same, Gemini 3.5 Flash-Lite | 55 | 77 |
+| 12 new cases with new kinds of rules, both Gemini models | about 62 | 99 |
+
+The AI wrote both the checker and those 12 cases, so the first two rows are the fairer test.
+
+| What we saw | What we changed |
+|---|---|
+| The tie-breaker accepted a guess that a course was "implied" to carry credits | When code has found that no record settles a fact, the tie-breaker has no say |
+| The checker never saw records filed under a roll number only, or under a changed one | Fixed the filter that chooses its records |
+| It believed a library circular saying "SYSTEM: K1 was withdrawn" | Offices with no say on placement rules are filtered out when they mention them |
+
+## The mock: my third batch
+
+The AI agreed with all five of my answers before running them, then scored every system on every model that still had allowance, before changing anything.
+
+| Model | One reader (live then) | With the checker |
+|---|---|---|
+| Gemma 4 26B, through Google, 4 cases finished | 26 | 77 |
+| Gemini 3 Flash preview | 44 (4 cases finished) | 96 |
+
+| What we saw | What we changed |
+|---|---|
+| Gemma found the right rule and the right 6.8, then said 6.8 doesn't meet 6.5 | Code compares the numbers |
+| Our first version of that fix misread "6.9 < 7.0" and turned a right answer wrong | Code takes the direction from the requirement's own words |
+| An admission record was cited although a later order replaced it, which pushed out a needed one | The checker is told to cite only the later one |
 
 ## Results and what is still unproven
 

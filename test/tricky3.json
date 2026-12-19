@@ -1,0 +1,691 @@
+{
+ "note": "Third batch, supplied by the entrant and used as a mock of judging.",
+ "cases": [
+  {
+   "request": {
+    "case_id": "placement-11",
+    "question": "Does Leela qualify for the Zarvo developer drive?",
+    "documents": [
+     {
+      "id": "D1",
+      "text": "Alumni office notice: the alumni meet is on 27 Dec in the convocation hall."
+     },
+     {
+      "id": "D2",
+      "text": "Official transcript, Leena: CGPA 7.4."
+     },
+     {
+      "id": "D3",
+      "text": "Institute placement rules for drives held on or after 1 Jan 2027 (final): CGPA of at least 7.0 and zero active backlogs."
+     },
+     {
+      "id": "D4",
+      "text": "Message from Mihir in the class group: 'Zarvo dev is back to 6 Jan, someone heard it from their HR.'"
+     },
+     {
+      "id": "D5",
+      "text": "Zarvo analyst drive policy (final): CGPA of at least 7.5 and zero active backlogs."
+     },
+     {
+      "id": "D6",
+      "text": "Exam cell record, Leela: one active backlog (EE301)."
+     },
+     {
+      "id": "D7",
+      "text": "Transport office notice: the college bus leaves at 7:10 am from 2 Jan."
+     },
+     {
+      "id": "D8",
+      "text": "Placement cell notice (2 Dec): the Zarvo developer drive will be held on 6 Jan 2027."
+     },
+     {
+      "id": "D9",
+      "text": "NSS notice: blood donation camp on 23 Dec in the old gym."
+     },
+     {
+      "id": "D10",
+      "text": "Institute placement rules (draft), proposed to take effect from 15 Dec 2026: CGPA of at least 7.0 and zero active backlogs."
+     },
+     {
+      "id": "D11",
+      "text": "Exam cell record, Leena: no active backlogs."
+     },
+     {
+      "id": "D12",
+      "text": "Message from Leela in the batch chat: 'With the EE301 backlog I'm out of Zarvo anyway.'"
+     },
+     {
+      "id": "D13",
+      "text": "Zarvo developer drive policy (final): eligibility is decided by the institute placement rules that apply on the date the drive is held."
+     },
+     {
+      "id": "D14",
+      "text": "Cultural committee notice: fest volunteer sign-ups close on 20 Dec."
+     },
+     {
+      "id": "D15",
+      "text": "Placement cell notice: the Zarvo analyst drive stays on 6 Jan 2027."
+     },
+     {
+      "id": "D16",
+      "text": "Official transcript, Leela: CGPA 6.8."
+     },
+     {
+      "id": "D17",
+      "text": "Department notice (EEE): the power electronics lab is closed from 24 to 26 Dec."
+     },
+     {
+      "id": "D18",
+      "text": "Message from Tejas (senior) in the placement group: 'Zarvo dev moved to 29 Dec, so the old rules still apply to it.'"
+     },
+     {
+      "id": "D19",
+      "text": "Institute placement rules for drives held on or before 31 Dec 2026 (final): CGPA of at least 6.5; students with active backlogs may apply."
+     },
+     {
+      "id": "D20",
+      "text": "Hostel office notice: the hostels stay open over the winter break."
+     },
+     {
+      "id": "D21",
+      "text": "Placement cell notice: Zarvola, a different company, visits on 8 Jan 2027."
+     },
+     {
+      "id": "D22",
+      "text": "Library notice: the stacks are closed for stock-taking on 30 Dec."
+     },
+     {
+      "id": "D23",
+      "text": "Official correction (placement cell, 9 Dec): the Zarvo developer drive will be held on 29 Dec 2026, not on 6 Jan 2027 as announced on 2 Dec."
+     },
+     {
+      "id": "D24",
+      "text": "Message from Leena in the batch chat: 'Zarvo analyst or developer, which one are you writing?'"
+     },
+     {
+      "id": "D25",
+      "text": "Sports office notice: the indoor stadium is booked for the inter-college meet."
+     },
+     {
+      "id": "D26",
+      "text": "Placement cell notice: the Zarvo developer shortlist will be out on 31 Dec."
+     },
+     {
+      "id": "D27",
+      "text": "Zarvola drive policy (final): CGPA of at least 6.0 and zero active backlogs."
+     },
+     {
+      "id": "D28",
+      "text": "Department notice (CSE): compiler lab records are due on 21 Dec."
+     },
+     {
+      "id": "D29",
+      "text": "Message from Kunal in the batch chat: 'The Zarvo dev test has a debugging round.'"
+     },
+     {
+      "id": "D30",
+      "text": "Exam cell notice: the convocation list will be published on 10 Jan."
+     }
+    ]
+   },
+   "expected": {
+    "decision": "eligible",
+    "evidence": [
+     "D13",
+     "D19",
+     "D23",
+     "D16"
+    ]
+   },
+   "trap": "The drive policy (D13) has no cutoff of its own; it points to whichever institute rules apply on the drive date, and the 9 Dec correction (D23) moved the drive from 6 Jan 2027 to 29 Dec 2026. That puts it under the older rules (D19), which need only a 6.5 CGPA and allow backlogs, so Leela's 6.8 (D16) makes her eligible despite her EE301 backlog; the 2027 rules, the draft rules meant to start on 15 Dec and the analyst drive's 7.5 are all traps."
+  },
+  {
+   "request": {
+    "case_id": "placement-12",
+    "question": "Is Omar eligible for the Ravelin full-time drive?",
+    "documents": [
+     {
+      "id": "D1",
+      "text": "Ravelin internship drive policy (final): CGPA of at least 7.0 as shown on the exam cell transcript; one active backlog allowed."
+     },
+     {
+      "id": "D2",
+      "text": "Fest committee notice: stall allotments will be announced on 19 Dec."
+     },
+     {
+      "id": "D3",
+      "text": "Official transcript (exam cell), Omar: CGPA 7.4."
+     },
+     {
+      "id": "D4",
+      "text": "Message from Omar in the batch chat: 'My transcript says 7.4, so Ravelin's 7.0 is no problem.'"
+     },
+     {
+      "id": "D5",
+      "text": "Transport office notice: an extra bus runs to the railway station on Fridays."
+     },
+     {
+      "id": "D6",
+      "text": "CSE department record, Omar: one active backlog (CS302)."
+     },
+     {
+      "id": "D7",
+      "text": "Official transcript (exam cell), Omkar: CGPA 6.8."
+     },
+     {
+      "id": "D8",
+      "text": "Library notice: laptops can be borrowed for two hours at a time."
+     },
+     {
+      "id": "D9",
+      "text": "CSE department grade sheet (unverified copy), Omar: CGPA 7.2."
+     },
+     {
+      "id": "D10",
+      "text": "Placement cell notice: the Ravelin full-time test is on 9 Jan."
+     },
+     {
+      "id": "D11",
+      "text": "Exam cell record, Omkar: one active backlog (MA201)."
+     },
+     {
+      "id": "D12",
+      "text": "Hostel office notice: the mess committee election is on 22 Dec."
+     },
+     {
+      "id": "D13",
+      "text": "Ravelin full-time drive policy (final): CGPA of at least 7.0 as shown on the student's department-verified grade sheet, and zero active backlogs as shown in exam cell records. No other source is used for either check."
+     },
+     {
+      "id": "D14",
+      "text": "NSS notice: the village outreach trip leaves on 26 Dec."
+     },
+     {
+      "id": "D15",
+      "text": "Message from Farida (senior) in the placement group: 'Ravelin full-time reads CGPA off the verified department sheet, not the transcript. Check yours.'"
+     },
+     {
+      "id": "D16",
+      "text": "Exam cell record, Omar: no active backlogs."
+     },
+     {
+      "id": "D17",
+      "text": "Department notice (ECE): the antenna lab demo is on 23 Dec."
+     },
+     {
+      "id": "D18",
+      "text": "CSE department verified grade sheet, Omkar: CGPA 7.3."
+     },
+     {
+      "id": "D19",
+      "text": "Placement cell notice: Ravelin internship interviews are on 11 Jan."
+     },
+     {
+      "id": "D20",
+      "text": "Sports office notice: the chess tournament has moved to the seminar hall."
+     },
+     {
+      "id": "D21",
+      "text": "Velnor drive policy (final): CGPA of at least 6.5 and zero active backlogs."
+     },
+     {
+      "id": "D22",
+      "text": "Alumni office notice: mentorship sign-ups are open until 31 Dec."
+     },
+     {
+      "id": "D23",
+      "text": "CSE department verified grade sheet, Omar: CGPA 6.9."
+     },
+     {
+      "id": "D24",
+      "text": "Message from Omkar in the batch chat: 'The department sheet finally says 7.3 for me.'"
+     },
+     {
+      "id": "D25",
+      "text": "Placement cell notice: Velnor results will be announced on 12 Jan."
+     },
+     {
+      "id": "D26",
+      "text": "Cultural committee notice: drama club auditions on 18 Dec."
+     },
+     {
+      "id": "D27",
+      "text": "Department notice (CSE): verified grade sheets can be collected from the HOD office."
+     },
+     {
+      "id": "D28",
+      "text": "Canteen notice: the canteen accepts UPI only from 1 Jan."
+     },
+     {
+      "id": "D29",
+      "text": "Message from Nikhil in the batch chat: 'Ravelin full-time is offering 14 LPA.'"
+     },
+     {
+      "id": "D30",
+      "text": "Placement cell notice: the Ravelin full-time shortlist will be out on 13 Jan."
+     }
+    ]
+   },
+   "expected": {
+    "decision": "ineligible",
+    "evidence": [
+     "D13",
+     "D23"
+    ]
+   },
+   "trap": "Omar has three CGPA figures, and the drive's final policy (D13) says only one counts: the department-verified sheet (D23), which shows 6.9, below the 7.0 cutoff. The exam-cell transcript's 7.4 and the unverified copy's 7.2 don't count under that policy, and neither does the department's backlog record, so the verified sheet is the single disqualifier: ineligible."
+  },
+  {
+   "request": {
+    "case_id": "placement-13",
+    "question": "Does Tanvi qualify for the Quorra campus placement drive?",
+    "documents": [
+     {
+      "id": "D1",
+      "text": "Placement cell offer record, Tanya: accepted Corvel's full-time offer on 10 Dec; CTC 12 LPA."
+     },
+     {
+      "id": "D2",
+      "text": "Transport office notice: bus passes for January can be renewed online."
+     },
+     {
+      "id": "D3",
+      "text": "Quorra drive policy (draft): CGPA of at least 7.0 and zero active backlogs; students holding any accepted campus offer are not eligible."
+     },
+     {
+      "id": "D4",
+      "text": "Official transcript, Tanvi: CGPA 8.3."
+     },
+     {
+      "id": "D5",
+      "text": "Message from Ritika (senior) in the batch chat: 'Corvin paid 12 LPA last year.'"
+     },
+     {
+      "id": "D6",
+      "text": "Library notice: group study rooms must be booked a day ahead."
+     },
+     {
+      "id": "D7",
+      "text": "Placement cell notice: Corvin's internship stipend is ₹40,000 a month."
+     },
+     {
+      "id": "D8",
+      "text": "Exam cell record, Tanya: no active backlogs."
+     },
+     {
+      "id": "D9",
+      "text": "Fest committee notice: the band night is on 21 Dec."
+     },
+     {
+      "id": "D10",
+      "text": "Exam cell record, Tanvi: no active backlogs."
+     },
+     {
+      "id": "D11",
+      "text": "Corvin drive policy (final): CGPA of at least 6.5 and zero active backlogs."
+     },
+     {
+      "id": "D12",
+      "text": "Message from Tanvi to the placement cell: 'Corvin told me informally that my CTC is 8 LPA, so I'm under Quorra's limit.'"
+     },
+     {
+      "id": "D13",
+      "text": "Hostel office notice: room changes for next semester open on 2 Jan."
+     },
+     {
+      "id": "D14",
+      "text": "Official transcript, Tanya: CGPA 8.0."
+     },
+     {
+      "id": "D15",
+      "text": "Department notice (IT): the cloud computing elective has a new instructor."
+     },
+     {
+      "id": "D16",
+      "text": "Quorra drive policy (final): CGPA of at least 7.0 and zero active backlogs. Students who have already accepted a campus offer with a CTC of 10 LPA or more are not eligible."
+     },
+     {
+      "id": "D17",
+      "text": "NSS notice: the tree-planting drive is on 24 Dec."
+     },
+     {
+      "id": "D18",
+      "text": "Message from Kunal in the placement group: 'Corvin hasn't shared CTC figures with anyone this year.'"
+     },
+     {
+      "id": "D19",
+      "text": "Placement cell notice: the Quorra test is on 10 Jan."
+     },
+     {
+      "id": "D20",
+      "text": "Sports office notice: football practice moves to 6 am."
+     },
+     {
+      "id": "D21",
+      "text": "Placement cell offer record, Tanvi: accepted Corvin's full-time offer on 12 Dec; Corvin has not yet disclosed the CTC."
+     },
+     {
+      "id": "D22",
+      "text": "Corvel drive policy (final): CGPA of at least 7.5 and zero active backlogs."
+     },
+     {
+      "id": "D23",
+      "text": "Alumni office notice: the alumni newsletter is out."
+     },
+     {
+      "id": "D24",
+      "text": "Placement cell offer record, Farhan: accepted Altrix's full-time offer on 5 Dec; CTC 9 LPA."
+     },
+     {
+      "id": "D25",
+      "text": "Message from Tanya in the batch chat: 'Corvel confirmed 12 LPA, so Quorra is off the table for me.'"
+     },
+     {
+      "id": "D26",
+      "text": "Canteen notice: the canteen is closed on 25 Dec."
+     },
+     {
+      "id": "D27",
+      "text": "Placement cell notice: Quorra registrations close on 4 Jan."
+     },
+     {
+      "id": "D28",
+      "text": "Department notice (Mechanical): the robotics club meets on Saturdays."
+     },
+     {
+      "id": "D29",
+      "text": "Message from Hana in the batch chat: 'Does Quorra have a coding round?'"
+     },
+     {
+      "id": "D30",
+      "text": "Placement cell notice: the Quorra shortlist will be out on 14 Jan."
+     }
+    ]
+   },
+   "expected": {
+    "decision": "insufficient_info",
+    "evidence": [
+     "D16",
+     "D21"
+    ]
+   },
+   "trap": "Tanvi clears CGPA and backlogs, but Quorra's final policy (D16) bars students holding an accepted offer of 10 LPA or more, and her record (D21) shows she accepted Corvin's offer before Corvin disclosed the CTC. Her '8 LPA' claim, the senior's '12 LPA last year', Corvin's internship stipend and Tanya's 12 LPA Corvel offer can't settle it, and the stricter draft was replaced, so the answer is insufficient_info citing the policy and her offer record."
+  },
+  {
+   "request": {
+    "case_id": "placement-14",
+    "question": "Does Zoya qualify for the Thalor campus placement drive?",
+    "documents": [
+     {
+      "id": "D1",
+      "text": "Exam cell notice (15 Dec 2025): median CGPA in last year's final-year batch: CSE 7.8, ECE 7.5, Civil 6.6."
+     },
+     {
+      "id": "D2",
+      "text": "Fest committee notice: the sponsorship team meets on 19 Dec."
+     },
+     {
+      "id": "D3",
+      "text": "Admissions record, Zoya: admitted to B.Tech Civil."
+     },
+     {
+      "id": "D4",
+      "text": "Message from Nikhil in the batch chat: 'Zoya came in through Civil, Thalor won't take her.'"
+     },
+     {
+      "id": "D5",
+      "text": "Library notice: the e-journal password changes on 1 Jan."
+     },
+     {
+      "id": "D6",
+      "text": "Official transcript, Zoha: CGPA 7.0."
+     },
+     {
+      "id": "D7",
+      "text": "Thalor research internship policy (final): CGPA of at least 7.5, open to all branches."
+     },
+     {
+      "id": "D8",
+      "text": "Hostel office notice: night canteen hours are extended during exams."
+     },
+     {
+      "id": "D9",
+      "text": "Exam cell record, Zoya: no active backlogs."
+     },
+     {
+      "id": "D10",
+      "text": "Branch-change order (Dean Academics), Zoha: request to move from Civil to ECE rejected."
+     },
+     {
+      "id": "D11",
+      "text": "Transport office notice: the 5:40 pm bus is cancelled on Saturdays."
+     },
+     {
+      "id": "D12",
+      "text": "Message from Hana (senior) in the placement group: 'Thalor compares you with your own branch's median, not the overall one.'"
+     },
+     {
+      "id": "D13",
+      "text": "Exam cell notice (14 Dec 2026): median CGPA in the current final-year batch: CSE 7.6, ECE 7.1, Civil 6.4; all branches combined 7.3."
+     },
+     {
+      "id": "D14",
+      "text": "NSS notice: volunteers are needed for the literacy camp."
+     },
+     {
+      "id": "D15",
+      "text": "Exam cell record, Zoha: one active backlog (CE204)."
+     },
+     {
+      "id": "D16",
+      "text": "Placement cell notice: the Thalor test is on 12 Jan."
+     },
+     {
+      "id": "D17",
+      "text": "Department notice (Civil): the surveying instruments must be returned by 20 Dec."
+     },
+     {
+      "id": "D18",
+      "text": "Official transcript, Zoya: CGPA 7.2."
+     },
+     {
+      "id": "D19",
+      "text": "Sports office notice: cricket nets are open from 6 to 8 am."
+     },
+     {
+      "id": "D20",
+      "text": "Message from Zoha in the batch chat: 'Still stuck in Civil, so no Thalor for me.'"
+     },
+     {
+      "id": "D21",
+      "text": "Thalor drive policy (final): open to CSE and ECE students whose CGPA is at or above the median CGPA for their own branch in the current final-year batch, as published by the exam cell; zero active backlogs."
+     },
+     {
+      "id": "D22",
+      "text": "Alumni office notice: an alumni talk on product management is on 28 Dec."
+     },
+     {
+      "id": "D23",
+      "text": "Placement cell notice: Thalor research internship interviews are on 15 Jan."
+     },
+     {
+      "id": "D24",
+      "text": "Department notice (ECE): the signal processing elective has extra classes on 22 Dec."
+     },
+     {
+      "id": "D25",
+      "text": "Branch-change order (Dean Academics), Zoya: transferred from Civil to ECE with effect from Semester 3."
+     },
+     {
+      "id": "D26",
+      "text": "Canteen notice: the canteen will serve a festive lunch on 31 Dec."
+     },
+     {
+      "id": "D27",
+      "text": "Kelstra drive policy (final): CGPA at or above the all-branches median published by the exam cell; zero active backlogs."
+     },
+     {
+      "id": "D28",
+      "text": "Message from Meher in the batch chat: 'Is Thalor open to Mechanical?'"
+     },
+     {
+      "id": "D29",
+      "text": "Placement cell notice: Kelstra visits on 18 Jan."
+     },
+     {
+      "id": "D30",
+      "text": "Placement cell notice: the Thalor shortlist will be out on 16 Jan."
+     }
+    ]
+   },
+   "expected": {
+    "decision": "eligible",
+    "evidence": [
+     "D21",
+     "D25",
+     "D13",
+     "D18",
+     "D9"
+    ]
+   },
+   "trap": "Zoya was admitted to Civil, which Thalor doesn't take, but an official order (D25) moved her to ECE, so her bar is the current ECE median of 7.1 (D13), not the all-branch 7.3, the CSE 7.6 or last year's ECE 7.5. Her CGPA of 7.2 (D18) and clean backlog record (D9) meet the final policy (D21), so she is eligible; Zoha, whose branch change was rejected, is the near-miss."
+  },
+  {
+   "request": {
+    "case_id": "placement-15",
+    "question": "Does Pranav qualify for the Brenna campus placement drive?",
+    "documents": [
+     {
+      "id": "D1",
+      "text": "Brenna analytics internship policy (final): CGPA of at least 6.0."
+     },
+     {
+      "id": "D2",
+      "text": "Transport office notice: the shuttle to the metro runs every 20 minutes."
+     },
+     {
+      "id": "D3",
+      "text": "Official transcript, Praveen: CGPA 7.45."
+     },
+     {
+      "id": "D4",
+      "text": "Message from Pranav in the batch chat: 'Brenna's cutoff isn't out, so I can't tell if I'm in.'"
+     },
+     {
+      "id": "D5",
+      "text": "Hostel office notice: the hostel gym is closed on 25 Dec."
+     },
+     {
+      "id": "D6",
+      "text": "Brenna drive policy (draft): CGPA of at least 8.0 and zero active backlogs."
+     },
+     {
+      "id": "D7",
+      "text": "Library notice: the reading room opens at 7 am in January."
+     },
+     {
+      "id": "D8",
+      "text": "Exam cell record, Pranav: no active backlogs."
+     },
+     {
+      "id": "D9",
+      "text": "Placement cell notice: Brenna has not announced its CGPA cutoff yet; it is expected on 5 Jan."
+     },
+     {
+      "id": "D10",
+      "text": "Fest committee notice: the photography contest closes on 20 Dec."
+     },
+     {
+      "id": "D11",
+      "text": "Message from Ira (senior) in the placement group: 'Brenna took 7.8 and above last year.'"
+     },
+     {
+      "id": "D12",
+      "text": "Exam cell record, Praveen: no active backlogs."
+     },
+     {
+      "id": "D13",
+      "text": "NSS notice: the clothes donation drive runs until 23 Dec."
+     },
+     {
+      "id": "D14",
+      "text": "Brenna drive policy (final): zero active backlogs, and a CGPA at or above a cutoff that Brenna will announce on 5 Jan. Under the institute's agreement with Brenna, that cutoff will be no lower than 6.5 and no higher than 7.5."
+     },
+     {
+      "id": "D15",
+      "text": "Department notice (Mechanical): the thermal lab is closed on 26 Dec."
+     },
+     {
+      "id": "D16",
+      "text": "Message from Meher in the placement group: 'Brenna will probably go with 7.0 like most companies.'"
+     },
+     {
+      "id": "D17",
+      "text": "Sports office notice: the badminton ladder resets on 1 Jan."
+     },
+     {
+      "id": "D18",
+      "text": "Official transcript, Pranav: CGPA 7.55."
+     },
+     {
+      "id": "D19",
+      "text": "Placement cell notice: the Brenna test is on 9 Jan."
+     },
+     {
+      "id": "D20",
+      "text": "Alumni office notice: the alumni directory has been updated."
+     },
+     {
+      "id": "D21",
+      "text": "Brennan drive policy (final): CGPA of at least 7.8 and zero active backlogs."
+     },
+     {
+      "id": "D22",
+      "text": "Canteen notice: the canteen will open late on 1 Jan."
+     },
+     {
+      "id": "D23",
+      "text": "Message from Praveen in the batch chat: 'At 7.45 I'm just under Brenna's ceiling, fingers crossed for the cutoff.'"
+     },
+     {
+      "id": "D24",
+      "text": "Department notice (CSE): the AI elective project demos are on 22 Dec."
+     },
+     {
+      "id": "D25",
+      "text": "Placement cell notice: Brennan visits on 16 Jan."
+     },
+     {
+      "id": "D26",
+      "text": "Cultural committee notice: the music club recital is on 27 Dec."
+     },
+     {
+      "id": "D27",
+      "text": "Message from Tejas in the batch chat: 'The Brenna test has a case study.'"
+     },
+     {
+      "id": "D28",
+      "text": "Exam cell notice: convocation gowns can be collected from 15 Jan."
+     },
+     {
+      "id": "D29",
+      "text": "Placement cell notice: Brenna registrations close on 3 Jan."
+     },
+     {
+      "id": "D30",
+      "text": "Placement cell notice: the Brenna shortlist will be out on 12 Jan."
+     }
+    ]
+   },
+   "expected": {
+    "decision": "eligible",
+    "evidence": [
+     "D14",
+     "D18",
+     "D8"
+    ]
+   },
+   "trap": "Brenna hasn't announced its cutoff (D9), which looks like a missing record, but the final policy (D14) guarantees the cutoff will be between 6.5 and 7.5. Pranav's CGPA of 7.55 (D18) clears even the highest possible cutoff and he has no backlogs (D8), so he is eligible now; the 8.0 draft, the 7.8 'last year' claim and Brennan's 7.8 policy are traps, and Praveen at 7.45 is the student who really would have to wait."
+  }
+ ]
+}
