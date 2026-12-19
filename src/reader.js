@@ -347,20 +347,29 @@ async function extract(env, question, documents, only, start) {
 export async function read(env, question, documents, only) {
   const start = Date.now(), errors = [];
   let neurons = 0, calls = 0;
-  const firstOf = async (models, [system, user], by, use) => {
-    for (const model of models) {
-      const left = start + by(model) - Date.now();
-      if (left < 2000) continue;
-      calls++;
-      const limit = after(left, null);
-      try {
-        const r = await Promise.race([ask(env, model, system, user), limit.done]);
-        if (!r) throw new Error("too slow");
-        neurons += r.neurons;
-        return { model, value: use(r.text) };
-      } catch (e) { errors.push(`${model} check: ${e.message}`); } finally { limit.cancel(); }
+  const tryOne = async (model, [system, user], left, use) => {
+    calls++;
+    const limit = after(left, null);
+    try {
+      const r = await Promise.race([ask(env, model, system, user), limit.done]);
+      if (!r) throw new Error("too slow");
+      neurons += r.neurons;
+      return { model, value: use(r.text) };
+    } catch (e) { errors.push(`${model} check: ${e.message}`); return null; } finally { limit.cancel(); }
+  };
+  // If a model fails, the next starts at once. If it is only slow, the next starts beside it and the first usable reply wins.
+  const firstOf = async (models, prompt, by, use) => {
+    const waiting = [...models], running = new Set();
+    for (;;) {
+      const model = waiting.shift(), left = model ? start + by(model) - Date.now() : 0;
+      if (model && left < 2000) continue;
+      if (model) { const p = tryOne(model, prompt, left, use).then((r) => (running.delete(p), r)); running.add(p); }
+      if (!running.size) return null;
+      const slow = after(HEDGE_MS, null);
+      const r = await Promise.race([...running, ...(waiting.length ? [slow.done] : [])]);
+      slow.cancel();
+      if (r) return r;
     }
-    return null;
   };
   const models = only ? [only] : [MODELS[0], ...(env.GEMINI_API_KEY ? GOOGLE : [])];
   const [a, checked] = await Promise.all([
