@@ -1,6 +1,6 @@
 // Last resort when no model answers. Reads common wording only, and adds an unreadable condition
 // rather than guess, so that it leans towards "insufficient_info".
-import { coversAll, isHearsay, mentions, ROLL, strings, target } from "./source.js";
+import { BRANCH, coversAll, isHearsay, mentions, ROLL, strings, target } from "./source.js";
 
 const COUNT = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4 };
 const first = (t, ...patterns) => { for (const p of patterns) { const m = t.match(p); if (m) return m[1]; } };
@@ -42,7 +42,7 @@ export function readWithCode(question, documents) {
       const facts = Object.entries(found).filter(([, v]) => v !== undefined).map(([field, value]) => ({ field, value }));
       if (count !== undefined) facts.push({ field: "active_backlogs", value: count });
       if (/\bwithdrawn|recalculated|withheld/.test(t)) facts.push({ field: "cgpa", value: null });
-      const branch = first(t, /\b(computer science|information technology|electronics|electrical|mechanical|civil)\b/);
+      const branch = first(t, BRANCH);
       if (branch) facts.push({ field: "branch", value: branch });
       if (facts.length) out.push({ ...base, kind: "student", facts });
       continue;

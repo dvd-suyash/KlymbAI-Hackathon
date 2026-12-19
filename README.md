@@ -9,12 +9,12 @@ Given a question and a packet of records, it decides whether a student qualifies
 
 ## How it works
 
-1. **Read.** A language model turns records into facts (`src/reader.js`). It must quote the words behind every student fact. If a quote isn't in the record, code drops that fact and asks the second model to read the case too. The model is never asked for a verdict.
+1. **Read.** Chats, hearsay and personal emails are set aside first, so no model ever sees them. A language model turns records into facts (`src/reader.js`). It must quote the words behind every student fact. If a quote isn't in the record, code drops that fact and asks the second model to read the case too. If it skips a record that names the student or the drive, it is asked again with only the relevant records. The model is never asked for a verdict.
 2. **Resolve.** Code drops drafts and unofficial messages, then applies corrections, replacements, withdrawals and waivers (`public/engine.js`). Chat messages and hearsay are never official, even if the model says so (`src/source.js`).
 3. **Decide.** Each rule passes, fails, conflicts or is missing, including either/or rules and cutoffs per branch. A value that can't be compared counts as missing, never as a failure (`public/values.js`). One proven failure is enough for `ineligible`. Otherwise any gap or conflict gives `insufficient_info`.
 4. **Prove.** For `eligible` and `ineligible`, code tries every set of 1, then 2, up to 5 records and returns the first that still proves the verdict. If a proof needs more than 5, it returns 5 of them, the most the rules allow.
 
-If the main model (Gemma 4 26B) fails, returns a doubtful reading or takes over 8 seconds, gpt-oss-120b reads the case too. Both run on Cloudflare Workers AI. If both fail, Gemini 3.1 Flash-Lite reads the case on Google's separate free allowance. If that fails too, a simple code-only reader answers. It understands only plainly worded CGPA and backlog records.
+If the main model (Gemma 4 26B) fails, returns a doubtful reading or takes over 8 seconds, gpt-oss-120b reads the case too. Both run on Cloudflare Workers AI. If both fail, or neither gives a clean reading, Gemini 3.1 Flash-Lite reads the case on Google's separate free allowance, with Gemini 3.5 Flash-Lite behind it. If that fails too, a simple code-only reader answers. It understands only plainly worded CGPA and backlog records.
 
 A reading is saved for up to 30 days (an hour if it looked doubtful), so sending the identical question and records again uses no AI. `?fresh` skips the saved copy. The sample cases on the page never call a model.
 
@@ -52,8 +52,8 @@ npm install
 npx wrangler login
 echo 'GEMINI_API_KEY=your-key' > .dev.vars     # optional, for the Google backup; git ignores this file
 npm run dev
-npm test                                   # decision engine, no AI needed
-node test/live.js http://localhost:8787    # scores every case using the published formula
+npm test                                   # engine, reader checks and output contract, no AI needed
+node test/live.js http://localhost:8787    # scores the cases using the published formula; SET=hard runs the 68 hard ones
 ```
 
 ## Limits
