@@ -2,6 +2,8 @@
 // rather than guess, so that it leans towards "insufficient_info".
 import { aboutRules, BRANCH, coversAll, isHearsay, mentions, ROLL, strings, target } from "./source.js";
 
+// "The message giving Asha a 6.4 is false": the number in it is the rumour, not the record.
+const DENIED = /\b(message|rumou?r|screenshot|claim|post|forward|image|notice)\b.*\b(is|are|was|were) (false|fake|untrue|fabricated|baseless|not genuine)\b/i;
 const COUNT = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4 };
 const first = (t, ...patterns) => { for (const p of patterns) { const m = t.match(p); if (m) return m[1]; } };
 
@@ -33,7 +35,7 @@ export function readWithCode(question, documents) {
     const about = theirs.length && rolls.length ? theirs.some((r) => rolls.includes(r)) : mentions(raw, student);
     const general = coversAll(raw);
     if (!about && !mentions(raw, drive) && !general) continue;
-    const t = raw.replace(ROLL, " ").toLowerCase();
+    const t = raw.split(/(?<=[.!?;])\s+/).filter((part) => !DENIED.test(part)).join(" ").replace(ROLL, " ").toLowerCase();
     const status = isHearsay(d) || /^\W*(e-?mail|message|mail|note)\b|\bi think\b/.test(t) ? "unofficial"
       : /\b(draft|proposed|for comment|for discussion|tentative)\b/.test(t) ? "draft"
       : /\b(correct(ion|ed)|erratum|amend\w*|replaces|revised)\b/.test(t) ? "correction" : about ? "official" : "final";

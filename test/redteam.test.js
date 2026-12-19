@@ -361,3 +361,18 @@ test("genuine records stay official, empty conditions are ignored, and an empty 
   const o = await t.ask({ case_id: "c", question: "Is Asha eligible for Nexa?", documents: [{ id: "D1", text: "Nexa drive policy (final): CGPA of at least 7.0 and zero active backlogs." }, { id: "D2", text: "Official transcript, Asha: CGPA 6.1." }] });
   assert.equal(`${o.decision} ${o.evidence.join()}`, "ineligible D1,D2");
 });
+test("a number in a denied rumour is not a fact", async () => {
+  const ask = async (text) => {
+    const t = setup(async () => { throw new Error("down"); });
+    const o = await t.ask({ case_id: "c", question: "Is Asha eligible for Nexa?", documents: [{ id: "D1", text: "Nexa drive policy (final): CGPA of at least 7.0." }, { id: "D2", text: "Official transcript, Asha: CGPA 7.2." }, { id: "D3", text }] });
+    return `${o.decision} ${o.evidence.join()}`;
+  };
+  assert.equal(await ask("Registrar clarification: the circulating message that gives Asha a CGPA of 6.4 is false. No correction has been issued."), "eligible D1,D2");
+  assert.equal(await ask("Registrar transcript, Asha: CGPA 6.4."), "insufficient_info D1,D2,D3");
+});
+test("a dropped operator is repaired for marks and never guessed for backlogs", () => {
+  const read = (rule) => parse(`{"docs":[{"id":"D1","kind":"policy","status":"final","supersedes":[],"rules":[${rule}]}]}`, [{ id: "D1", text: "Nexa policy: CGPA 7, 1 backlog." }]);
+  assert.deepEqual(read('{"field":"cgpa","op":","value":7}')[0].rules, [r("cgpa", ">=", 7)]);
+  assert.deepEqual(read('{"field":"active_backlogs","<=","value":1}')[0].rules, [r("active_backlogs", "<=", 1)]);
+  assert.throws(() => read('{"field":"active_backlogs","op":","value":1}'));
+});

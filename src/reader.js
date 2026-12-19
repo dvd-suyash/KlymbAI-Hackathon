@@ -165,11 +165,14 @@ function balance(s) {
   return out + open.reverse().join("");
 }
 
+// Gemini 3.5 Flash-Lite sometimes drops the characters around an operator. For marks, a lost one is read as "at least".
+const reoperate = (s) => s.replace(/("field":"\w+",)("[<>=!]{1,2}","value":)/g, '$1"op":$2').replace(/("field":"\w*(?:gpa|percent)\w*","op":)(","value":)/g, '$1">=$2');
+
 // Returns clean records. `doubts` counts signs of a misreading; a doubtful reading gets a second opinion.
 export function parse(text, documents, question = "") {
   const reply = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
   let docs, repaired = 0;
-  try { ({ docs } = JSON.parse(reply)); } catch { ({ docs } = JSON.parse(balance(reply))); repaired = 1; }
+  try { ({ docs } = JSON.parse(reply)); } catch { ({ docs } = JSON.parse(balance(reoperate(reply)))); repaired = 1; }
   if (!Array.isArray(docs)) throw new Error("no docs array");
   const known = new Map(documents.map((d) => [d.id, d]));
   const out = [];
