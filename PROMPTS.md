@@ -1,0 +1,115 @@
+# AI-usage log
+
+How this entry was steered, tested and revised. Built on 19 December 2026 with Claude Code: Claude Sonnet 5.5 for the first prompt, Claude Opus 5.5 after that. Times are IST.
+
+**Who did what:** I set the goals, asked the questions and set the limits quoted below. The AI wrote the code, tests and page, and found and fixed most of the bugs. It also compiled this log from our chat. Prompts are quoted as typed, typos included; `[...]` marks a cut.
+
+## Where my prompts changed the build
+
+| My steer | Before | After |
+|---|---|---|
+| Asked again for a truly novel idea (2) | A design presented as new | The AI checked, found its main ideas already published, and withdrew the claim |
+| Named the hackathon (3) | Problem 2, chosen for novelty | Problem 1, chosen from the official scoring rules |
+| Questioned whether we needed an API key or our own model (6) | Gemini, with a simple code reader as backup | Compared five options; kept AI for reading only, with code making every decision |
+| Suggested open models on Cloudflare (7) | Gemini API | The app and its models both run on Cloudflare |
+| Set a hard limit of zero cost (8) | Paid plan recommended for judging | Free plan only |
+| Asked for an equally good backup (9) | gpt-oss-120b first, Gemma 4 untested | A comparison that swapped them: Gemma 4 first, gpt-oss-120b as backup |
+| Ordered a red-team attack before more features (10) | All 21 of our own cases had passed, on an earlier version | 25 findings and a rebuilt engine and reader |
+
+## The prompts, in order
+
+1. **3:40 PM**
+   > these are 3 problem statements i wanna solve one of these and for that choose for me noe that i can create most impressive solution in and with the most impact. a criteria for selection of problem statement is that we should be able to do true innovation in it and also provide true novelty in the solution. [...]
+
+   The AI picked Problem 2.
+2. **3:47 PM**
+   > ok now think of truly novel idea for whatever problem is best fit for me to win this hackathon.
+
+   It searched published work, dropped its first novelty claim, and proposed working backwards from the records instead of judging the message. That idea survives as "What would change this verdict?".
+3. **3:47 PM**
+   > klymbAI hackathon is this
+
+   It read the official rules and changed its pick: 70 of 100 points come from test cases, and only Problem 1 publishes an endpoint and exact scoring.
+4. **3:49 PM**
+   > ok first explain the best fit idea to me in simple words
+
+   This came before any code was written, and it settled the concept: a verdict whose proof you can try to break.
+5. **3:51 PM**
+   > i have registered for vibe code track and what is this key you are asking for?
+6. **3:54 PM**
+   > [...] do we have to use an api key or shoould we host our own llm somewhere if it give us a more smarter alternative that what gemini api is giving us. also is it even needed? would it help in the competition to host our own llm? weigh in all our options and then give most perfect approach.
+7. **3:57 PM**
+   > could we maybe use cloudfare to use say a llama or some other opensource smarter model?
+
+   The AI agreed on Cloudflare but advised against Llama 3.3, because newer open models cost less per case.
+8. **4:03 PM**
+   > i have i think cloudfare mcp or cli installed. if not then can you and then get whatever you need. also i want to keep this free for me so that i dont pay anything.
+
+   The build started here.
+9. **About 4:08 PM**
+   > are we using only cloufare? what is backup? also, in cloudfare can we use one as primary and some other equally as good as backup?
+10. **5:10 PM**
+    > so the app is fully built? will this win the hackathon? make this truly bulletproof and great. think outside the box and ahead of the curve and then make improvements. deploy a red team agent first that will try and break the project and then use its learnings.
+11. **7:12 PM**
+    > create  alog of how i steered the ai that i can submit according to how they want it.
+12. **7:15 PM**
+    > the time is way past 5:30. do what you had to and tell me how can we prevent using up limits so that judges can freely test the product without worrying about the limits.
+
+    The AI suggested four free measures: stop heavy testing, keep the sample cases AI-free, add Gemini as a backup, and remember answers to identical cases.
+13. **About 7:20 PM**
+    > also, do the 4 measures you suggested earlier.
+
+    I had just created a free Gemini key for this. The AI built the backup and the saved answers.
+
+## First round of testing
+
+The AI ran these tests and made the fixes.
+
+| What we saw | What we changed |
+|---|---|
+| Gemma 4 timed out on its first cases | Turned its thinking mode off and added a time limit |
+| gpt-oss-20b and Llama 4 Scout believed a WhatsApp message headed "OFFICIAL CORRECTION!!" | Rejected both |
+| gpt-oss-120b credited "no backlogs" to a transcript that never said so | A stricter prompt didn't fix it (wrong in 2 of 3 repeats), so every fact now needs a quote that code verifies |
+| A withdrawn transcript still counted | Fixed in code: a replacement with no new value makes the fact unknown |
+| "IT" and "Information Technology" didn't match | Branch names are normalised in code |
+| With quotes required, Gemma scored 1600/1600 and gpt-oss-120b failed 3 cases | Gemma became primary, gpt-oss-120b the backup |
+| Gemma filed "one arrear still to be cleared" as a past backlog, 3 runs out of 3 | Defined active backlogs in the prompt |
+| We were tuning on the same 16 cases | Added 5 cases with fresh wording: all passed first time |
+| Filler records were repetitive, making the tests too easy | Rewrote them so all 30 records in a packet differ |
+| With realistic filler, Gemma believed the fake "OFFICIAL CORRECTION!!" WhatsApp message | The model must name who sent each record, and code never treats chat messages or hearsay as official. The four deception cases then passed 12 runs out of 12 |
+
+## Red-team round
+
+Prompt 10 led to this. A separate agent attacked a copy of the project and reported 25 findings. Only 2 of its 8 new live packets scored 100. The findings became 23 tests, and 20 of them failed on the code as it stood.
+
+| What broke | What we changed |
+|---|---|
+| A quote across a line break was rejected, so a well-read case failed | Quotes are matched against the record's plain text |
+| Either/or rules, cutoffs per branch, removed conditions and waivers couldn't be expressed | Extended the rule format and the engine |
+| "7.2/10", "nil" or "Computer Science Dept" counted as failing a rule | Values are parsed, and anything that can't be compared is "not proven" |
+| The model skipped a general policy, or left a waiver empty | Code spots the gap and asks the second model |
+| A stuck model could take 40 seconds | The second model starts after 8 seconds |
+| Unusual request shapes got an error | The question and records are found by shape |
+
+## Protecting the free allowance
+
+Prompts 12 and 13 led to this. Cloudflare's allowance was already used up, so the backup was tested in the situation it exists for.
+
+| What we saw | What we changed |
+|---|---|
+| Of five free Google models on four hard cases, only Gemini 3.1 Flash-Lite got all four right | Made it the third reader |
+| On all 35 cases it averaged 95.4, with 32 perfect; the code-only reader averages 84 | Kept it ahead of the code-only reader |
+| Two misses came from our own quote check: it shortened "cumulative GPA 7.2" to "CGPA 7.2", and code dropped the correct number | A decimal that is in the record is kept but marked doubtful. Both cases then scored 100 |
+| Repeats of one packet kept calling Google, because only doubt-free readings were saved. Our mocked tests missed it; a run on the real local server caught it | Doubtful readings are saved for an hour, clean ones for 30 days |
+| The third miss took a real policy for an unofficial one | Left as it is, because tuning the prompt to one case could break others |
+
+## Results and what is still unproven
+
+| Check | Result |
+|---|---|
+| Code tests | 52 of 52 pass |
+| Live cases on the rebuilt version, before its last fixes | 93.9 average over 31 cases |
+| Live cases with Cloudflare's models, before the backup was added | 27 of 27 completed cases scored 100 |
+| Live cases not yet run with Cloudflare's models | 8, because the free daily AI allowance ran out |
+
+We wrote all of these cases ourselves, so the scores don't predict the organisers' results.

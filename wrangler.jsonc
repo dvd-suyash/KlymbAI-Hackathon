@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "context-war",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "ai": { "binding": "AI" },
+  "kv_namespaces": [{ "binding": "READINGS" }],
+  "version_metadata": { "binding": "VERSION" },
+  "assets": { "directory": "public" }
+}

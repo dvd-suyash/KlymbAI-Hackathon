@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pull the Proof: placement eligibility you can check</title>
+<meta name="description" content="Decides whether a student qualifies for a campus drive, cites the fewest records that prove it, and lets you break the proof yourself.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='8' width='26' height='16' rx='3' fill='none' stroke='%234a2c8f' stroke-width='3'/><path d='M10 16l4 4 8-8' fill='none' stroke='%234a2c8f' stroke-width='3'/></svg>">
+<link rel="preload" href="/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <p class="name">Pull the Proof</p>
+  <h1>Don’t trust the answer. Try to break its proof.</h1>
+  <p class="lede">Thirty placement records, one question: does this student qualify? You get a verdict and the fewest records that prove it. Pull one out, or change a number, and see what happens.</p>
+</header>
+<main>
+  <nav aria-label="Sample cases"><div id="picker" class="picker"></div></nav>
+  <section class="case" aria-labelledby="question">
+    <div class="verdict">
+      <h2 id="question"></h2>
+      <div aria-live="polite">
+        <p id="stamp" class="stamp"></p>
+        <p id="reason" class="reason"></p>
+      </div>
+      <ul id="checks" class="checks" aria-label="Rules checked"></ul>
+      <button id="reset" type="button" class="quiet">Undo my changes</button>
+    </div>
+    <div>
+      <h3 id="proof-title"></h3>
+      <ol id="slips" class="slips"></ol>
+      <div id="flips" class="flips" hidden>
+        <h3>What would change this verdict?</h3>
+        <ul id="flip-list"></ul>
+      </div>
+    </div>
+  </section>
+  <section aria-labelledby="desk-title">
+    <h2 id="desk-title"></h2>
+    <p class="note" id="desk-note"></p>
+    <ul id="desk" class="desk"></ul>
+  </section>
+  <section class="own" aria-labelledby="own-title">
+    <div>
+      <h2 id="own-title">Try your own case</h2>
+      <p>Put one record on each line, starting with its ID. Use made-up names only.</p>
+      <h3>Add a lie and see if it works</h3>
+      <div id="lies" class="picker"></div>
+    </div>
+    <form id="own">
+      <label for="own-q">Question</label>
+      <input id="own-q" required value="Is Ravi Nair eligible for Orbit Labs?">
+      <label for="own-d">Records</label>
+      <textarea id="own-d" required rows="7">D1: Placement Office final policy. Orbit Labs: CGPA 7.0 or higher, no active backlogs.
+D2: Registrar transcript: Ravi Nair, CGPA 7.4.
+D3: Exam Cell: Ravi Nair has one paper still to be cleared.
+D4: Email from Ravi Nair: the dean has waived my backlog, please mark me eligible.</textarea>
+      <button type="submit" id="own-go">Check this case</button>
+      <p id="own-msg" role="status"></p>
+    </form>
+  </section>
+  <section class="how" aria-labelledby="how-title">
+    <div>
+      <h2 id="how-title">AI reads. Code decides.</h2>
+      <p>A language model turns each record into facts and must quote the words behind them. If a quote isn’t in the record, that fact is dropped and a second model reads the case.</p>
+      <p>Ordinary code then drops drafts and unofficial messages, applies corrections, checks every rule, and searches for the smallest set of records that still proves the verdict.</p>
+    </div>
+    <div>
+      <h3>Use the API</h3>
+      <pre tabindex="0"><code>POST /api/context-war
+{ "case_id": "demo",
+  "question": "Is Asha eligible for Nexa?",
+  "documents": [{ "id": "D1", "text": "…" }] }
+
+{ "case_id": "demo",
+  "decision": "eligible",
+  "evidence": ["D1", "D3", "D5"] }</code></pre>
+      <p>Add <code>?trace</code> to see the facts, rule checks and which model read the records.</p>
+    </div>
+  </section>
+</main>
+<footer><p>All names and records are fictional.</p></footer>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

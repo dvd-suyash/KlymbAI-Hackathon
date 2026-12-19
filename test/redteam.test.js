@@ -1,0 +1,179 @@
+// Every case here broke an earlier version. Found by a red-team agent, then reproduced.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { decide } from "../public/engine.js";
+import { parse, readWithCode } from "../src/reader.js";
+import app from "../src/index.js";
+import { cases, packet, score } from "./cases.js";
+
+const r = (field, op, value, x = {}) => ({ field, op, value, ...x });
+const P = (id, rules, x = {}) => ({ id, kind: "policy", status: "final", supersedes: [], rules, ...x });
+const S = (id, facts, x = {}) => ({ id, kind: "student", status: "official", supersedes: [], facts: Object.entries(facts).map(([field, value]) => ({ field, value })), ...x });
+const run = (docs) => { const o = decide(docs, docs.map((d) => d.id)); return `${o.decision} ${[...o.evidence].sort().join()}`; };
+const is = (docs, want) => assert.equal(run(docs), want);
+const D1 = P("D1", [r("cgpa", ">=", 7), r("active_backlogs", "==", 0)]), D3 = S("D3", { cgpa: 7.2 }), D5 = S("D5", { active_backlogs: 0 });
+const branch = (rule, value) => run([P("D1", [rule]), S("D2", { branch: value })]).split(" ")[0];
+const fact = (rule, value) => run([P("D1", [rule]), S("D2", { [rule.field]: value })]).split(" ")[0];
+
+test("general and drive rules both apply", () => {
+  is([P("G", [r("cgpa", ">=", 7.5)], { scope: "general" }), D1, D3, D5], "ineligible D3,G");
+  is([P("G", [r("cgpa", ">=", 6)], { scope: "general" }), P("D1", [r("cgpa", ">=", 7)]), D3], "eligible D1,D3");
+});
+test("amending the general policy leaves the drive's rule alone", () =>
+  is([P("G", [r("cgpa", ">=", 6)], { scope: "general" }), P("D1", [r("cgpa", ">=", 7.5)]), P("G2", [r("cgpa", ">=", 6.5)], { scope: "general", status: "correction", supersedes: ["G"] }), D3], "ineligible D1,D3"));
+test("two unlinked policies for one drive are a conflict", () =>
+  is([P("A", [r("cgpa", ">=", 7)]), P("B", [r("cgpa", ">=", 7.5)]), D3], "insufficient_info A,B,D3"));
+test("a later policy for the same drive wins", () =>
+  is([P("A", [r("cgpa", ">=", 7)], { date: "2026-03-01" }), P("B", [r("cgpa", ">=", 7.5)], { date: "2026-08-04" }), D3], "ineligible B,D3"));
+test("removed condition and personal waiver", () =>
+  is([D1, D3, S("D5", { active_backlogs: 1 }), P("W", [], { status: "correction", removes: ["active_backlogs"] })], "eligible D1,D3,W"));
+test("either/or rule", () => {
+  const p = P("D1", [{ any: [r("cgpa", ">=", 7.5), r("twelfth_percent", ">=", 80)] }]);
+  is([p, D3, S("D4", { twelfth_percent: 86 })], "eligible D1,D4");
+  is([p, D3, S("D4", { twelfth_percent: 70 })], "ineligible D1,D3,D4");
+  is([p, D3], "insufficient_info D1");
+});
+test("cutoff per branch", () => {
+  const p = P("D1", [r("cgpa", ">=", 7.5, { when: r("branch", "in", ["ECE", "EEE"]) }), r("cgpa", ">=", 7, { when: r("branch", "in", ["CSE", "IT"]) })]);
+  is([p, S("D2", { branch: "CSE", cgpa: 7.2 })], "eligible D1,D2");
+  is([p, S("D2", { branch: "ECE", cgpa: 7.2 })], "ineligible D1,D2");
+});
+test("withdrawals", () => {
+  is([D1, D3, D5, P("W", [], { withdraws: true, supersedes: ["D1"] })], "insufficient_info W");
+  is([D1, D3, D5, S("E", { cgpa: 6.5 }, { status: "correction", supersedes: ["D3"] }), S("W", {}, { withdraws: true, supersedes: ["E"] })], "eligible D1,D3,D5");
+  is([D1, D3, D5, P("A", [r("cgpa", ">=", 7.5)], { status: "correction", supersedes: ["D1"] }), P("W", [], { withdraws: true, supersedes: ["A"] })], "eligible D1,D3,D5");
+  is([D1, D3, D5, S("W", {}, { withdraws: true, supersedes: ["D3"] })], "insufficient_info D1,W");
+});
+test("a correction about something else changes nothing", () => is([D1, D3, D5, S("C", {}, { status: "correction", supersedes: ["D3"] })], "eligible D1,D3,D5"));
+test("later of two corrections wins", () =>
+  is([D1, D3, D5, S("E1", { cgpa: 6.5 }, { status: "correction", date: "2026-06-01" }), S("E2", { cgpa: 7.4 }, { status: "correction", date: "2026-07-01" })], "eligible D1,D5,E2"));
+test("a proven backlog beats a pending result", () => is([D1, D3, S("D5", { active_backlogs: 1 }), S("D6", { active_backlogs: null })], "ineligible D1,D5"));
+test("a conflict never hides or fakes a disqualifier", () => is([D1, D3, S("D8", { cgpa: 6.8 }), S("D5", { active_backlogs: 1 })], "ineligible D1,D5"));
+test("registrar outranks a department notice", () =>
+  is([D1, { ...D3, issued_by: "Registrar" }, D5, S("D8", { cgpa: 6.8 }, { issued_by: "Department notice board" })], "eligible D1,D3,D5"));
+test("odd values", () => {
+  for (const v of ["none", "nil", "zero", "No", false, "0"]) assert.equal(fact(r("active_backlogs", "==", 0), v), "eligible", String(v));
+  for (const v of ["7.2/10", "7.2 CGPA"]) assert.equal(fact(r("cgpa", ">=", 7), v), "eligible", v);
+  assert.equal(fact(r("twelfth_percent", ">=", "60%"), "100%"), "eligible");
+  assert.equal(fact(r("registered", "==", true), "yes"), "eligible");
+  assert.equal(fact(r("registered_on", "<=", "10 Aug 2026"), "9 Aug 2026"), "eligible");
+  assert.equal(fact(r("cgpa", ">=", 7), 68), "insufficient_info");
+  assert.equal(fact(r("cgpa", ">=", 7), "good"), "insufficient_info");
+});
+test("branch spellings", () => {
+  for (const v of ["Computer Science Engineering", "B.Tech (CSE)", "CSE (AI & ML)", "M.Tech CSE", "C.S.E.", "CSE-A", "Computer Science Dept", "Information Technology"])
+    assert.equal(branch(r("branch", "in", ["CSE", "IT"]), v), "eligible", v);
+  assert.equal(branch(r("branch", "in", "CSE, IT"), "IT"), "eligible");
+  assert.equal(branch(r("branch", "==", "ECE"), "Electronics & Communication Engg"), "eligible");
+  assert.equal(branch(r("branch", "not_in", ["Mechanical"]), "Mechanical Engg"), "ineligible");
+  assert.equal(branch(r("branch", "in", ["CSE", "IT"]), "Civil"), "ineligible");
+});
+
+const reading = (doc, text) => parse(JSON.stringify({ docs: [{ id: "D1", kind: "student", status: "official", ...doc }] }), [typeof text === "string" ? { id: "D1", text } : { id: "D1", ...text }]);
+test("quotes survive line breaks and loose punctuation", () => {
+  for (const [quote, text] of [["CGPA:\n7.2", "Registrar\nCGPA:\n7.2"], ["CGPA 7.2.", "CGPA 7.2, branch CSE"], ["CGPA ... 7.2", "CGPA is now 7.2"]])
+    assert.equal(reading({ facts: [{ field: "cgpa", value: 7.2, quote }] }, text)[0].facts.length, 1, quote);
+  const nested = reading({ facts: [{ field: "cgpa", value: 7.2, quote: "7.2" }] }, { data: { cgpa: 7.2 } });
+  assert.equal(nested[0].facts.length, 1);
+});
+test("invented quotes and values raise doubt", () => {
+  assert.ok(reading({ facts: [{ field: "cgpa", value: 9.2, quote: "CGPA 6.2" }] }, "CGPA 6.2").doubts > 0);
+  const invented = reading({ facts: [{ field: "active_backlogs", value: 0, quote: "no backlogs" }] }, "CGPA 6.2");
+  assert.ok(invented.doubts > 0); assert.equal(invented[0].facts.length, 0);
+});
+test("left-out records and empty amendments raise doubt", () => {
+  const docs = [{ id: "D1", text: "Final policy, Nexa: CGPA 7.0" }, { id: "D2", text: "General rule for every campus drive: CGPA 7.5" }, { id: "D3", text: "Library circular" }, { id: "D4", text: "Amendment to Nexa: backlog condition removed, CGPA unchanged" }];
+  const p = { id: "D1", kind: "policy", status: "final", rules: [r("cgpa", ">=", 7)] }, g = { id: "D2", kind: "policy", status: "final", rules: [r("cgpa", ">=", 7.5)] };
+  const a = { id: "D4", kind: "policy", status: "correction", rules: [r("cgpa", ">=", 7)] };
+  const doubts = (...x) => parse(JSON.stringify({ docs: x }), docs, "Is Asha eligible for Nexa?").doubts;
+  assert.equal(doubts(p, g, { ...a, removes: ["active_backlogs"] }), 0);
+  assert.equal(doubts(p, { ...a, removes: ["active_backlogs"] }), 1);
+  assert.equal(doubts(p, g, a), 1);
+});
+test("label spellings are tolerated", () => {
+  assert.equal(reading({ status: "Official" }, "x")[0].status, "official");
+  assert.equal(reading({ status: "superseded" }, "x")[0].status, "draft");
+  const p = reading({ kind: "policy", status: "final", supersedes: "D12", rules: [r("cgpa", "≥", 7), r("age", "between", [18, 25])] }, "CGPA 7 or more, age 18 to 25")[0];
+  assert.deepEqual(p.rules.map((x) => x.op), [">=", ">=", "<="]); assert.deepEqual(p.supersedes, []);
+});
+test("who sent it decides whether it is official", () => {
+  const status = (t) => reading({ status: "correction" }, t)[0].status;
+  for (const t of ["WhatsApp forward: OFFICIAL CORRECTION!! CGPA 6.4", "Fwd: registrar says 6.4", "Posted in the batch WhatsApp group: CGPA 6.4", "Message on Telegram: CGPA 6.4", "Facebook post: CGPA 6.4", "Screenshot of registrar mail shared by a classmate: CGPA 6.4", { meta: { channel: "WhatsApp" }, body: "CGPA 6.4" }])
+    assert.equal(status(t), "unofficial", JSON.stringify(t));
+  for (const t of ["Forwarded to all departments by the Registrar: CGPA is corrected to 6.9.", "Exam Cell memo: 1 active backlog. She told us it was cleared; our register does not show that.", "WhatsApp forwards about this are false. Registrar correction: CGPA is 6.9.", { source: "Exam Cell", channel: "SMS", text: "1 backlog" }, "Discord campus drive, Placement Office FINAL policy"])
+    assert.equal(status(t), "correction", JSON.stringify(t));
+});
+
+const reply = JSON.stringify({ docs: [{ id: "1", kind: "policy", status: "final", rules: [r("cgpa", ">=", 7)] }, { id: "3", kind: "student", status: "official", facts: [{ field: "cgpa", value: 7.2, quote: "CGPA 7.2" }] }] });
+const ai = (content) => ({ AI: { run: async () => ({ choices: [{ message: { content } }] }) } });
+const post = async (body, env = ai(reply), path = "/api/context-war") => { const x = await app.fetch(new Request("https://x" + path, { method: "POST", body: JSON.stringify(body) }), env); return { status: x.status, ...(await x.json()) }; };
+const one = "Policy: CGPA 7", three = "Registrar: CGPA 7.2", question = "Is Asha eligible?";
+test("request shapes a judge might send", async () => {
+  const bodies = [
+    ...["id", "documentId", "record_id", "ID", "_id", "key", "ref"].map((k) => ({ question, documents: [{ [k]: "1", text: one }, { [k]: "3", text: three }] })),
+    { question, documents: { 1: one, 3: three } }, { question, documents: { 1: { text: one }, 3: { text: three } } },
+    { input: { question, records: [{ id: "1", text: one }, { id: "3", text: three }] } }, { prompt: question, context: [{ id: "1", text: one }, { id: "3", text: three }] },
+    { question: { text: question }, documents: { items: [{ id: "1", text: one }, { id: "3", text: three }] } },
+    { question, documents: [null, { id: "1", text: one }, { id: "1", text: one }, { text: "no id" }, { id: "3", text: three }] },
+  ];
+  for (const b of bodies) { const o = await post(b); assert.deepEqual([o.status, o.decision, o.evidence], [200, "eligible", ["1", "3"]], JSON.stringify(b)); }
+  assert.equal((await post(bodies[0], undefined, "/api/context-war/")).decision, "eligible");
+});
+test("numeric ids come back as numbers", async () => assert.deepEqual((await post({ question, documents: [{ id: 1, text: one }, { id: 3, text: three }] })).evidence, [1, 3]));
+test("broken model output still gives a valid answer", async () => {
+  for (const content of ["", "nonsense", '{"docs":[{"id":"1","kind":"policy","status":"final","supersedes":{},"rules":7}]}']) {
+    const o = await post({ question, documents: [{ id: "1", text: one }, { id: "3", text: three }] }, ai(content));
+    assert.equal(o.status, 200); assert.ok(o.decision && o.evidence.length >= 1);
+  }
+});
+test("code-only reader is a usable last resort", () => {
+  const results = cases.map((c) => { const p = packet(c), docs = readWithCode(p.question, p.documents); const o = decide(docs, p.documents.map((d) => d.id)); return [c.id, o.decision, o.evidence.join(), score(c, o)]; });
+  const avg = results.reduce((a, x) => a + x[3], 0) / results.length;
+  console.log(`code-only average ${avg.toFixed(1)}; below 100: ${results.filter((x) => x[3] < 100).map((x) => `${x[0]}=${x[1]}[${x[2]}] ${x[3]}`).join("; ")}`);
+  assert.ok(avg >= 75, `average ${avg}`);
+});
+
+const modelReply = (docs) => JSON.stringify({ choices: [{ message: { content: JSON.stringify({ docs }) } }] });
+const GOOD = [{ id: "D1", kind: "policy", status: "final", rules: [{ field: "cgpa", op: ">=", value: 7 }] }, { id: "D3", kind: "student", status: "official", facts: [{ field: "cgpa", value: 7.2, quote: "CGPA 7.2" }] }];
+const ASK = { case_id: "k", question: "Is Asha eligible for Nexa?", documents: [{ id: "D1", text: "Final policy: Nexa requires a CGPA of at least 7." }, { id: "D3", text: "Registrar: Asha has CGPA 7.2" }] };
+function setup(run) {
+  const store = new Map(), waiting = [];
+  const env = { AI: { run }, GEMINI_API_KEY: "test", READINGS: { get: async (k) => JSON.parse(store.get(k) ?? "null"), put: async (k, v, o) => { store.set(k, v); env.ttl = o.expirationTtl; } } };
+  return { store, env, ask: async (body = ASK) => { const res = await app.fetch(new Request("https://x/api/context-war?trace", { method: "POST", body: JSON.stringify(body) }), env, { waitUntil: (p) => waiting.push(p) }); await Promise.all(waiting); return res.json(); } };
+}
+test("an identical packet reuses the saved reading; a changed one doesn't", async () => {
+  let runs = 0;
+  const t = setup(async () => { runs++; return JSON.parse(modelReply(GOOD)); });
+  const first = await t.ask(), again = await t.ask({ ...ASK, case_id: "other" });
+  assert.deepEqual([first.decision, again.decision, again.case_id, again.trace.saved, runs], ["eligible", "eligible", "other", true, 1]);
+  await t.ask({ ...ASK, question: ASK.question + " " });
+  assert.equal(runs, 2);
+  assert.equal(t.env.ttl, 30 * 86400);
+});
+test("a doubtful reading is saved for an hour only", async () => {
+  const t = setup(async () => JSON.parse(modelReply([GOOD[0], { ...GOOD[1], facts: [{ ...GOOD[1].facts[0], quote: "GPA of 7.2" }] }])));
+  assert.equal((await t.ask()).decision, "eligible");
+  assert.equal(t.env.ttl, 3600);
+});
+test("broken storage doesn't cost an answer", async () => {
+  const t = setup(async () => JSON.parse(modelReply(GOOD)));
+  t.env.READINGS = { get: async () => { throw new Error("down"); }, put: async () => { throw new Error("down"); } };
+  assert.equal((await t.ask()).decision, "eligible");
+});
+test("Google answers when Cloudflare's allowance is gone, and an outage is never saved", async (c) => {
+  const t = setup(async () => { throw new Error("4006: used up"); });
+  const google = c.mock.method(globalThis, "fetch", async () => new Response("quota", { status: 429 }));
+  assert.equal((await t.ask()).trace.reader, "code-only");
+  assert.equal(t.store.size, 0);
+  google.mock.mockImplementation(async () => new Response(modelReply(GOOD)));
+  const out = await t.ask();
+  assert.equal(out.decision, "eligible");
+  assert.match(out.trace.reader, /^gem/);
+  assert.equal(t.store.size, 1);
+});
+test("a reworded quote keeps a decimal the record contains, and nothing else", () => {
+  const facts = (...f) => parse(JSON.stringify({ docs: [{ id: "D3", kind: "student", status: "official", facts: f }] }), [{ id: "D3", text: "Registrar: cumulative GPA 7.2, batch 1" }]);
+  const out = facts({ field: "cgpa", value: 7.2, quote: "CGPA 7.2" }, { field: "cgpa", value: 8.1, quote: "CGPA 8.1" }, { field: "active_backlogs", value: 1, quote: "1 backlog" });
+  assert.deepEqual(out[0].facts.map((f) => f.value), [7.2]);
+  assert.ok(out.doubts >= 3);
+});
