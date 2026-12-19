@@ -2,6 +2,8 @@
 import { conditions } from "../public/engine.js";
 import { date } from "../public/values.js";
 import { readWithCode } from "./fallback.js";
+import { decide } from "../public/engine.js";
+import { checkPrompt, fromCheck, fromJudge, judgePrompt } from "./check.js";
 import { settle } from "./settle.js";
 import { aboutRules, BRANCH, coversAll, fromOffice, isHearsay, lookalike, mentions, someoneElse, noSayOnRules, otherDrive, ROLL, strings, target } from "./source.js";
 export { readWithCode };
@@ -117,7 +119,7 @@ function applyLimits(out, documents) {
     if (!all) continue;
     const text = strings(known.get(d.id)).join(" "), is = (t) => (new RegExp(`\\bnon[- ]?${limit}|\\bnot an? ${limit}\\b`, "i").test(t) || (limit === "credit" && /\b(0|zero|no) credits?\b/i.test(t)) ? false
       : new RegExp(`\\b${limit}\\b`, "i").test(t) || (limit === "credit" && /\b[1-9]\d* credits?\b/i.test(t)) ? true : null);
-    const fact = { field, value: all.value === 0 ? 0 : null, quote: all.quote, needs: [] };
+    const fact = { field, value: all.value === 0 ? 0 : null, quote: all.quote, needs: [], byCode: true };
     if (all.value > 0 && is(text) !== null) fact.value = is(text) ? all.value : 0;
     else if (all.value > 0) {
       const courses = [...new Set(text.match(COURSE) || [])].map((code) => {
@@ -271,12 +273,9 @@ async function askGoogle(env, model, input) {
   return res.json();
 }
 
-async function readWithModel(env, model, question, documents) {
+async function ask(env, model, system, user) {
   const input = {
-    messages: [
-      { role: "system", content: SYSTEM },
-      { role: "user", content: `QUESTION: ${question}\n\nRECORDS (one JSON object per line):\n${documents.map((d) => JSON.stringify(d)).join("\n")}` },
-    ],
+    messages: [{ role: "system", content: system }, { role: "user", content: user }],
     max_tokens: 6000, temperature: 0,
   };
   // On Cloudflare, Gemma ignores reasoning_effort and can think until it times out, so switch thinking off.
@@ -284,7 +283,11 @@ async function readWithModel(env, model, question, documents) {
     : await env.AI.run(model, { ...input, ...(model.includes("gemma") ? { chat_template_kwargs: { enable_thinking: false } } : { reasoning_effort: "low" }) });
   const text = res.choices?.[0]?.message?.content ?? res.response;
   if (!text) throw new Error("empty model reply");
-  return { docs: parse(typeof text === "string" ? text : JSON.stringify(text), documents, question), neurons: res.usage?.neurons || 0 };
+  return { text: typeof text === "string" ? text : JSON.stringify(text), neurons: res.usage?.neurons || 0 };
+}
+async function readWithModel(env, model, question, documents) {
+  const r = await ask(env, model, SYSTEM, `QUESTION: ${question}\n\nRECORDS (one JSON object per line):\n${documents.map((d) => JSON.stringify(d)).join("\n")}`);
+  return { docs: parse(r.text, documents, question), neurons: r.neurons };
 }
 
 // The organisers allow 30 seconds per request. Each reader must finish by these times, counted from the start.
@@ -295,8 +298,8 @@ function after(ms, value) {
   return { done: new Promise((resolve) => { timer = setTimeout(() => resolve(value), ms); }), cancel: () => clearTimeout(timer) };
 }
 
-export async function read(env, question, documents, only) {
-  const errors = [], start = Date.now();
+async function extract(env, question, documents, only, start) {
+  const errors = [];
   let neurons = 0, calls = 0;
   // Chat and hearsay can never count, so no model sees them: they get no chance to talk it into anything.
   const heard = documents.filter(isHearsay), official = documents.filter((d) => !heard.includes(d));
@@ -337,4 +340,44 @@ export async function read(env, question, documents, only) {
   settle(best.docs, documents, question);
   applyLimits(best.docs, documents);
   return { ...best, errors, neurons, calls };
+}
+
+// Two independent readings: facts in a fixed format, and requirement by requirement in plain words. They fail on different
+// cases, so agreement is strong evidence and a disagreement gets a third look at the exact point in dispute.
+export async function read(env, question, documents, only) {
+  const start = Date.now(), errors = [];
+  let neurons = 0, calls = 0;
+  const firstOf = async (models, [system, user], by, use) => {
+    for (const model of models) {
+      const left = start + by(model) - Date.now();
+      if (left < 2000) continue;
+      calls++;
+      const limit = after(left, null);
+      try {
+        const r = await Promise.race([ask(env, model, system, user), limit.done]);
+        if (!r) throw new Error("too slow");
+        neurons += r.neurons;
+        return { model, value: use(r.text) };
+      } catch (e) { errors.push(`${model} check: ${e.message}`); } finally { limit.cancel(); }
+    }
+    return null;
+  };
+  const models = only ? [only] : [MODELS[0], ...(env.GEMINI_API_KEY ? GOOGLE : [])];
+  const [a, checked] = await Promise.all([
+    extract(env, question, documents, only, start),
+    firstOf(models, checkPrompt(question, documents), (m) => (m.startsWith("@cf/") ? CLOUDFLARE_BY_MS : GOOGLE_BY_MS), (text) => fromCheck(text, documents)),
+  ]);
+  const done = (r) => ({ ...r, errors: [...a.errors, ...errors], neurons: a.neurons + neurons, calls: a.calls + calls });
+  if (!checked) return done(a);
+  const ids = documents.map((d) => d.id), b = { reader: checked.model, docs: checked.value };
+  b.docs.push(...documents.filter((d) => isHearsay(d)).map(({ id }) => ({ id, kind: "student", status: "unofficial", supersedes: [], facts: [] })));
+  if (a.reader === "code-only") return done(b);
+  const one = decide(a.docs, ids), two = decide(b.docs, ids);
+  // Code has looked the fact up and found that no record settles it. That isn't a matter of opinion.
+  const unproven = one.decision === "insufficient_info" && one.checks.some((c) => c.state === "missing" && a.docs.some((d) => d.facts?.some((f) => f.field === c.field && f.byCode && f.value === null)));
+  if (one.decision === two.decision || unproven) return done(a);
+  const ruling = await firstOf([checked.model, ...models.filter((m) => m !== checked.model)], judgePrompt(question, documents, one, two), () => ALL_BY_MS, fromJudge);
+  const pick = ruling?.value === "A" ? a : b; // unsettled: the plain-words check copes better with unfamiliar rules
+  pick.docs.doubts = Math.max(pick.docs.doubts || 0, 1);
+  return done({ ...pick, settled: ruling?.value ?? "B by default" });
 }

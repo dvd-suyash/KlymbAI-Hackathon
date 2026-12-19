@@ -88,7 +88,7 @@ export default {
       result = { decision: "insufficient_info", evidence: [ids[0]], checks: [] };
     }
     const out = { case_id: input.caseId, decision: result.decision, evidence: result.evidence.map((id) => input.original.get(id)) };
-    if (url.searchParams.has("trace")) out.trace = { reader: r?.reader, saved: r?.saved, errors: r?.errors, neurons: r?.neurons, calls: r?.calls, docs: r?.docs ?? [], checks: result.checks };
+    if (url.searchParams.has("trace")) out.trace = { reader: r?.reader, settled: r?.settled, saved: r?.saved, errors: r?.errors, neurons: r?.neurons, calls: r?.calls, docs: r?.docs ?? [], checks: result.checks };
     return json(out);
   },
 };

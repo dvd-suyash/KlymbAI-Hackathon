@@ -5,10 +5,11 @@ const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.crea
 const VERDICT = { eligible: "Eligible", ineligible: "Not eligible", insufficient_info: "Not enough information" };
 const STATE = { pass: "Passes", fail: "Fails", missing: "Not proven", conflict: "Records disagree", clash: "Policies disagree", waived: "Waived", uncited: "Not proven" };
 const OPS = { ">=": "at least", ">": "above", "<=": "at most", "<": "below", "==": "exactly", "!=": "not", in: "one of", not_in: "not one of" };
-const inline = (f) => (f === "cgpa" ? "CGPA" : f.replace(/_/g, " "));
+let names = {}; // requirements the second checker worded itself
+const inline = (f) => names[f] ?? (f === "cgpa" ? "CGPA" : f.replace(/_/g, " "));
 const label = (f) => inline(f)[0].toUpperCase() + inline(f).slice(1);
 const show = (v) => (Array.isArray(v) ? v.join(", ") : String(v));
-const say = (r) => (r.any ? r.any.map(say).join(" or ") : r.all ? r.all.map(say).join(" and ") : `${inline(r.field)} ${OPS[r.op]} ${show(r.value)}`)
+const say = (r) => (r.any ? r.any.map(say).join(" or ") : r.all ? r.all.map(say).join(" and ") : r.text ?? `${inline(r.field)} ${OPS[r.op]} ${show(r.value)}`)
   + (r.when ? ` (when ${[r.when].flat().map(say).join(" and ")})` : "");
 const capital = (s) => s[0].toUpperCase() + s.slice(1);
 const text = (v) => (v && typeof v === "object" ? Object.values(v).map(text).join(". ") : String(v ?? ""));
@@ -18,6 +19,7 @@ let current, docs, pulled;
 
 function load(c) {
   current = c; docs = structuredClone(c.docs); pulled = new Set();
+  names = Object.fromEntries(docs.flatMap((d) => d.rules || []).filter((r) => r.text).map((r) => [r.field, r.text]));
   for (const b of $("picker").children) b.setAttribute("aria-pressed", b.dataset.id === c.case_id);
   render();
 }

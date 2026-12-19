@@ -8,7 +8,7 @@ const counts = (d) => d.status !== "draft" && d.status !== "unofficial";
 const set = (out, id, fact) => {
   let d = out.find((x) => x.id === id && x.kind === "student");
   if (!d) out.push(d = { id, kind: "student", status: "official", issued_by: null, date: null, supersedes: [], facts: [] });
-  d.facts = [...d.facts.filter((f) => f.field !== fact.field), { quote: "", ...fact }];
+  d.facts = [...d.facts.filter((f) => f.field !== fact.field), { quote: "", byCode: true, ...fact }];
   return d;
 };
 
