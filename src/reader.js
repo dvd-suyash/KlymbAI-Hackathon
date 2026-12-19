@@ -2,7 +2,7 @@
 import { conditions } from "../public/engine.js";
 import { date } from "../public/values.js";
 import { readWithCode } from "./fallback.js";
-import { BRANCH, coversAll, fromOffice, isHearsay, mentions, noSayOnRules, otherDrive, ROLL, strings, target } from "./source.js";
+import { aboutRules, BRANCH, coversAll, fromOffice, isHearsay, mentions, noSayOnRules, otherDrive, ROLL, strings, target } from "./source.js";
 export { readWithCode };
 export const MODELS = ["@cf/google/gemma-4-26b-a4b-it", "@cf/openai/gpt-oss-120b"];
 export const GOOGLE = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"]; // each has its own rate limit
@@ -97,14 +97,14 @@ function backed(value, quote) {
   return numbersIn(quote).includes(value) || (WORDS[value] && new RegExp(`\\b(${WORDS[value]})\\b`).test(quote)) || false;
 }
 
-// Official records that name the target, or cover every drive.
+// Official records about the target, and rules for its drive or for every drive.
 function relevant(question, documents) {
   const { rolls, student, drive } = target(question);
   return documents.filter((d) => {
-    if (isHearsay(d)) return false;
+    if (isHearsay(d) || noSayOnRules(d)) return false;
     const { id, ...fields } = d, text = strings(fields).join(" "), theirs = text.match(ROLL) || [];
     if (theirs.length && rolls.length) return theirs.some((r) => rolls.includes(r));
-    return mentions(text, student) || mentions(text, drive) || coversAll(text);
+    return mentions(text, student) || ((mentions(text, drive) || coversAll(text)) && aboutRules(text));
   });
 }
 

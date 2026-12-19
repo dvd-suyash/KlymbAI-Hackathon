@@ -24,6 +24,9 @@ export const fromOffice = ({ id, ...fields }) => /^\W*(registrar|exam cell|exami
 // Offices that may state a fact about a student but never set or change placement rules.
 export const noSayOnRules = ({ id, ...fields }) => /^\W*(library|hostel|sports|canteen|mess|alumni|transport|security)\b/i.test(strings(fields)[0] ?? "");
 
+// Wording that sets or changes a requirement, unlike "the drive is in Hall 2".
+export const aboutRules = (text) => /gpa|backlog|arrear|\bkts?\b|eligib|criteri|cut-?off|polic|\brules?\b|condition|requir|exempt|waive|relax|withdraw|amend|revis|branch|batch|attendance|%|open to|only|at least|minimum|at most|maximum|must|may not|cannot/i.test(text);
+
 const MAIL = /^\W*(e-?mail|message|mail|letter|note|request)\s+(from|by)\b/i;
 const OFFICE = /\b(hr|recruit\w*|office|cell|section|branch|team|principal|warden|coordinator)\b/i;
 

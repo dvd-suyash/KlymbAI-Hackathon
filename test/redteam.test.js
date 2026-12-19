@@ -309,3 +309,10 @@ test("code fills in a student record the model keeps skipping", async () => {
   const out = await t.ask({ ...ASK, documents: [...ASK.documents, { id: "D6", text: "Official grade sheet, Asha: CGPA 6.8." }, { id: "D7", text: "Placement cell notice: the Nexa drive is in Hall 2." }] });
   assert.deepEqual([out.decision, out.evidence], ["insufficient_info", ["D1", "D3", "D6"]]);
 });
+test("a venue or library notice doesn't cost extra model calls", async () => {
+  let runs = 0;
+  const t = setup(async () => { runs++; return JSON.parse(modelReply(GOOD)); });
+  const more = (text) => t.ask({ ...ASK, documents: [...ASK.documents, { id: "D9", text }] });
+  for (const text of ["Placement cell notice: the Nexa drive will be held in Hall 2.", "Notice: carry your college ID to every drive.", "Library notice, Asha: one book is overdue."]) { runs = 0; assert.equal((await more(text)).decision, "eligible"); assert.equal(runs, 1, text); }
+  runs = 0; await more("Amendment for Nexa: attendance of 75% is required."); assert.ok(runs > 1);
+});
