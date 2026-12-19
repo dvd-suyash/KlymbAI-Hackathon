@@ -28,11 +28,13 @@ function reason({ decision, checks }) {
   if (decision === "eligible") return "Every rule passes, and each one is backed by an official record.";
   const of = (state) => checks.find((c) => c.state === state);
   const fail = of("fail"), clash = of("clash"), split = of("conflict"), gap = of("missing");
+  const why = (f) => docs.flatMap((d) => d.facts || []).find((x) => x.field === f && x.quote)?.quote ?? "";
+  if (fail?.rule.text) return `Not met: ${fail.rule.text}. ${why(fail.field)}`;
   if (fail) return fail.rule.field && fail.values ? `${label(fail.field)}: ${show(fail.values[0])}. The rule needs ${OPS[fail.rule.op]} ${show(fail.rule.value)}.` : `This rule fails: ${say(fail.rule)}.`;
   if (clash) return `Two policies in force disagree on ${inline(clash.rule.field)}.`;
   if (split) return `Official records disagree on ${inline(split.field)}: ${split.values.map(show).join(" and ")}.`;
   if (gap?.docs.length) return `The official record of ${inline(gap.field)} is pending, withdrawn or unclear.`;
-  if (gap) return pulled.size ? `Without that record, the ${inline(gap.field)} rule can’t be checked.` : `No official record covers ${inline(gap.field)}.`;
+  if (gap) return pulled.size ? `Without that record, ${names[gap.field] ? "this can’t be checked: " + inline(gap.field) : `the ${inline(gap.field)} rule can’t be checked`}.` : `No official record covers ${inline(gap.field)}.`;
   return pulled.size ? "Without that policy, there is no rule to check against." : "No policy in force covers this drive.";
 }
 
@@ -91,8 +93,8 @@ function render() {
   $("slips").replaceChildren(...full.evidence.map((id) => {
     const out = pulled.has(id), reads = el("div", { className: "reads" });
     if (!out) for (const [i, d] of readOf(id).entries()) {
-      (d.rules || []).flatMap(conditions).forEach((r, j) => reads.append(editor(r, `${label(r.field)} must be ${OPS[r.op]}`, `${id}r${i}${j}`)));
-      (d.facts || []).forEach((f, j) => { if (f.value !== null && used.has(f.field)) reads.append(editor(f, label(f.field), `${id}f${i}${j}`)); });
+      (d.rules || []).flatMap(conditions).forEach((r, j) => r.text || reads.append(editor(r, `${label(r.field)} must be ${OPS[r.op]}`, `${id}r${i}${j}`)));
+      (d.facts || []).forEach((f, j) => { if (names[f.field]) reads.append(el("p", { textContent: f.quote })); else if (f.value !== null && used.has(f.field)) reads.append(editor(f, label(f.field), `${id}f${i}${j}`)); });
     }
     const pull = el("button", { type: "button", textContent: out ? `Put ${id} back` : `Pull out ${id}` });
     pull.dataset.k = `${id}pull`;
