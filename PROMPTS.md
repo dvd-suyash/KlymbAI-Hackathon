@@ -14,6 +14,7 @@ How this entry was steered, tested and revised. Built on 19 December 2026 with C
 | Suggested open models on Cloudflare (7) | Gemini API | The app and its models both run on Cloudflare |
 | Set a hard limit of zero cost (8) | Paid plan recommended for judging | Free plan only |
 | Asked for an equally good backup (9) | gpt-oss-120b first, Gemma 4 untested | A comparison that swapped them: Gemma 4 first, gpt-oss-120b as backup |
+| Asked the organisers about the format, citations and timing (19) | The AI was guessing all three | They published the answers; the guesses held, except that slow answers could pass the 30-second limit |
 | Ordered a red-team attack before more features (10) | All 21 of our own cases had passed, on an earlier version | 25 findings and a rebuilt engine and reader |
 
 ## The prompts, in order
@@ -74,6 +75,18 @@ How this entry was steered, tested and revised. Built on 19 December 2026 with C
     > Required output [...] evidence (one to five distinct document IDs). Duplicate, unknown or missing IDs, or more than five, invalidate the response.
 
     I pasted the official output rule. The AI turned it into a test that feeds the API 9,300 random and hostile model replies. None produced an invalid response.
+18. **9:57 PM**
+    > this new faq just dropped on the site. is everything ok accordingly?
+
+    It wasn't: if several AI services hung, an answer could take over 60 seconds, and the limit is 30.
+19. **9:58 PM**
+    > i asked the organizers and got this reply
+
+    I had asked for the exact field names, what to cite for `insufficient_info`, and when the tests run. They answered by adding all of it to the problem page.
+20. **10:03 PM**
+    > based on this should we also worry about the ui? also, what else can we do to make this a sureshot win?
+
+    The AI reviewed the whole page and found that on phones the verdict changed off-screen.
 
 One message is left out because it contained the Gemini key.
 
@@ -139,16 +152,27 @@ Prompt 16 led to this. The answers were fixed before any model saw the cases. Ea
 | **Our own mistake:** a prompt line added for one case made Gemini read "7.0 and no backlogs" as either/or. Retesting only a few cases missed it; the live site check caught it | Removed the line, added a code check, and reran all 103 cases before redeploying |
 | Testing used up Gemini 3.1 Flash-Lite's 500 free requests a day | Added Gemini 3.5 Flash-Lite, which has its own limit. It averaged 94.0 over 100 answered cases before the last fixes |
 
+## After the organisers published the format
+
+| What we saw | What we changed |
+|---|---|
+| Several hanging services could delay an answer past 30 seconds | One 25-second limit for the whole request, tested with every service frozen |
+| The official sample uses first names and no roll numbers, unlike most of our cases | Added 21 cases in that style |
+| The second Gemini model skipped a conflicting transcript twice | Plain code now reads any student record the model keeps skipping |
+| "The Nexa drive will be held in Hall 2" counted as a skipped rule and caused extra AI calls in every packet | Only records that mention a requirement count. The slowest answer fell from 12 to 5.7 seconds |
+| On phones, pulling out a record changed the verdict off-screen | The verdict stays at the top while you scroll the proof |
+
 ## Results and what is still unproven
 
 | Check | Result |
 |---|---|
-| Code tests | 69 of 69 pass |
+| Code tests | 72 of 72 pass |
 | Live cases on the rebuilt version, before its last fixes | 93.9 average over 31 cases |
 | Live cases with Cloudflare's models, before the backup was added | 27 of 27 completed cases scored 100 |
 | Live cases not yet run with Cloudflare's models | 8, because the free daily AI allowance ran out |
 | Deployed site, first version, answered by the Gemini backup | 9 of 9 cases scored 100, including those 8 |
-| Deployed site, current version, 30 of the hardest cases, answered by the second Gemini model | 99.6 average, 29 perfect, all 30 decisions right |
+| Deployed site, 21 cases in the official format, one at a time, answered by the second Gemini model | 21 of 21 scored 100 |
+| Deployed site, an earlier version, 30 of the hardest cases, answered by the second Gemini model | 99.6 average, 29 perfect, all 30 decisions right |
 | Hard cases on Cloudflare's models, which answer first | Not run yet |
 
 We wrote all of these cases ourselves, so the scores don't predict the organisers' results.
