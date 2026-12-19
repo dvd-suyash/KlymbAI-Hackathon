@@ -2,7 +2,7 @@
 import { conditions } from "../public/engine.js";
 import { date } from "../public/values.js";
 import { readWithCode } from "./fallback.js";
-import { aboutRules, BRANCH, coversAll, fromOffice, isHearsay, mentions, noSayOnRules, otherDrive, ROLL, strings, target } from "./source.js";
+import { aboutRules, BRANCH, coversAll, fromOffice, isHearsay, lookalike, mentions, someoneElse, noSayOnRules, otherDrive, ROLL, strings, target } from "./source.js";
 export { readWithCode };
 export const MODELS = ["@cf/google/gemma-4-26b-a4b-it", "@cf/openai/gpt-oss-120b"];
 export const GOOGLE = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"]; // each has its own rate limit
@@ -53,7 +53,8 @@ function cleanRule(r, id) {
     const part = (x) => (r.any && x?.when ? [{ all: [...arr(x.when), { ...x, when: undefined }].flatMap((y) => cleanRule(y, id)) }] : cleanRule(x, id));
     return [{ [k]: r[k].flatMap(part), ...(r.when && { when: arr(r.when).flatMap((x) => cleanRule(x, id)) }) }];
   }
-  const when = r?.when ? { when: arr(r.when).flatMap((x) => cleanRule(x, id)) } : {};
+  // "if branch is not null" limits nothing.
+  const limits = arr(r?.when).filter((x) => x?.any || x?.all || (x?.value ?? null) !== null), when = limits.length ? { when: limits.flatMap((x) => cleanRule(x, id)) } : {};
   if (r?.op === "between" && r.value?.length === 2) return [{ field: r.field, op: ">=", value: r.value[0], ...when }, { field: r.field, op: "<=", value: r.value[1], ...when }];
   const op = OPS[String(r?.op).toLowerCase()];
   if (!r?.field || !op || r.value === null || r.value === undefined) throw new Error(`bad rule in ${id}`);
@@ -91,6 +92,43 @@ function numbersIn(text) {
     .replace(new RegExp(`\\b(${UNITS.join("|")})\\b`, "g"), (w) => UNITS.indexOf(w)).replace(/(\d+) point (\d+)(?: (\d)\b)?/g, "$1.$2$3").replace(/(\d+) and a half/g, "$1.5");
   return [...t.matchAll(/(\d+(?:\.\d+)?)( ?(?:lpa|lakhs?))?/g)].flatMap((m) => (m[2] ? [Number(m[1]), Math.round(m[1] * 1e5)] : [Number(m[1])]));
 }
+// A semester average (SGPA) is not a cumulative one, whatever the model calls it.
+const CUMULATIVE = /\bcgpa\b|\bcumulative\b/, SEMESTER = /\bsgpa\b|\bsemester (gpa|average)\b/;
+const gpaField = (field, quote, source) => (field === "cgpa" && [quote, source].some((t) => SEMESTER.test(t) && !CUMULATIVE.test(t)) ? "sgpa" : field);
+
+// "No backlog in any credit course": keep the limit, and settle each course from the record that describes it.
+// A course no record describes stays unknown, because only a proven disqualifier counts.
+const LIMIT = /\bbacklogs? (?:in|of|from) (?:any |a |an |the )?([a-z]+) (?:courses?|subjects?|papers?)\b/;
+const COURSE = /\b[A-Z]{2,4}[- ]?\d{3}\b/g;
+function applyLimits(out, documents) {
+  const known = new Map(documents.map((d) => [String(d.id), d]));
+  const limits = new Set();
+  for (const d of out.filter((d) => d.kind === "policy")) {
+    const limit = squash(strings(known.get(d.id)).join(" ")).match(LIMIT)?.[1], about = d.rules.flatMap(conditions).filter((r) => /backlog/.test(r.field));
+    if (!limit || about.length !== 1) continue;
+    about[0].field = `active_${limit}_backlogs`;
+    const extra = arr(about[0].when).filter((w) => !/backlog|course|credit/.test(w.field || "")); // the limit again, as a condition
+    if (extra.length) about[0].when = extra; else delete about[0].when;
+    limits.add(limit);
+  }
+  for (const limit of limits) for (const d of out.filter((d) => d.kind === "student" && d.facts.length)) {
+    const field = `active_${limit}_backlogs`, all = d.facts.find((f) => /backlog/.test(f.field) && !/total/.test(f.field));
+    if (!all) continue;
+    const text = strings(known.get(d.id)).join(" "), is = (t) => (new RegExp(`\\bnon[- ]?${limit}|\\bnot an? ${limit}\\b`, "i").test(t) || (limit === "credit" && /\b(0|zero|no) credits?\b/i.test(t)) ? false
+      : new RegExp(`\\b${limit}\\b`, "i").test(t) || (limit === "credit" && /\b[1-9]\d* credits?\b/i.test(t)) ? true : null);
+    const fact = { field, value: all.value === 0 ? 0 : null, quote: all.quote, needs: [] };
+    if (all.value > 0 && is(text) !== null) fact.value = is(text) ? all.value : 0;
+    else if (all.value > 0) {
+      const courses = [...new Set(text.match(COURSE) || [])].map((code) => {
+        const ref = documents.find((x) => String(x.id) !== d.id && !isHearsay(x) && strings({ ...x, id: "" }).join(" ").includes(code) && !/backlog/i.test(strings(x).join(" ")) && is(strings({ ...x, id: "" }).join(" ")) !== null);
+        return ref ? { id: String(ref.id), counts: is(strings({ ...ref, id: "" }).join(" ")) } : null;
+      });
+      const counted = courses.filter((c) => c?.counts), settled = courses.length >= all.value && courses.every(Boolean);
+      if (counted.length || settled) Object.assign(fact, { value: counted.length, needs: (counted.length ? counted : courses).map((c) => c.id) });
+    }
+    d.facts = [...d.facts.filter((f) => f.field !== field), fact];
+  }
+}
 function backed(value, quote) {
   if (typeof value !== "number") return true;
   if (value === 0) return /\b(0|no|nil|none|zero|clear\w*|nothing|not|without|free|all|every|never)\b/.test(quote);
@@ -108,13 +146,34 @@ function relevant(question, documents) {
   });
 }
 
+// Models sometimes add or drop a bracket. Close what was left open and skip closers that match nothing.
+function balance(s) {
+  const open = [];
+  let out = "", inString = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (inString) { out += ch; if (ch === "\\") out += s[++i] ?? ""; else if (ch === '"') inString = false; continue; }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") open.push(ch === "{" ? "}" : "]");
+    else if (ch === "}" || ch === "]") {
+      if (!open.includes(ch)) continue;
+      while (open.at(-1) !== ch) out += open.pop();
+      open.pop();
+    }
+    out += ch;
+  }
+  return out + open.reverse().join("");
+}
+
 // Returns clean records. `doubts` counts signs of a misreading; a doubtful reading gets a second opinion.
 export function parse(text, documents, question = "") {
-  const { docs } = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+  const reply = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  let docs, repaired = 0;
+  try { ({ docs } = JSON.parse(reply)); } catch { ({ docs } = JSON.parse(balance(reply))); repaired = 1; }
   if (!Array.isArray(docs)) throw new Error("no docs array");
   const known = new Map(documents.map((d) => [d.id, d]));
   const out = [];
-  let doubts = 0;
+  let doubts = repaired;
   for (const d of docs) {
     const id = String(d?.id), record = known.get(id), kind = String(d?.kind).toLowerCase();
     if (!record) throw new Error(`unknown record ${id}`);
@@ -137,6 +196,9 @@ export function parse(text, documents, question = "") {
           rules = rules.flatMap((r) => (r.any && !r.when ? r.any : [r]));
         }
         rules = joinRelaxations(rules);
+        // "75% attendance in Semester 7" says when attendance was measured, not which students the rule is for.
+        for (const r of rules) if (/attendance|sgpa/.test(r.field || "") && arr(r.when).every((w) => /^(semester|term)$/.test(w.field))) delete r.when;
+        for (const c of rules.flatMap(conditions)) c.field = gpaField(c.field, "", source);
         // A number that isn't in an amendment was copied from the policy it leaves unchanged. In a policy it is a doubtful
         // reading, but dropping the rule would let everyone pass it.
         clean.rules = status === "correction" ? rules.filter(stated) : rules;
@@ -156,10 +218,14 @@ export function parse(text, documents, question = "") {
           }
           if (!backed(value, quote)) doubts++;
         }
-        clean.facts.push({ field: String(f.field), value, quote: String(f.quote ?? "") });
+        clean.facts.push({ field: gpaField(String(f.field), quote, source), value, quote: String(f.quote ?? "") });
       }
     }
-    if (kind === "policy" && otherDrive(strings(record).join(" "), question)) continue;
+    const all = strings(record).join(" "), who = target(question);
+    if (kind === "policy" && (otherDrive(all, question) || (!coversAll(all) && !who.rolls.some((r) => all.includes(r)) && who.drive?.length > 4 && lookalike(all, who.drive)))) continue;
+    if (kind === "student" && !who.rolls.some((r) => all.includes(r)) && (lookalike(all, who.student) || someoneElse(all, who))) continue;
+    // University regulations about degrees and courses aren't conditions for a drive.
+    if (kind === "policy" && !ids(d.supersedes).length && !mentions(all, who.drive) && !coversAll(all) && /\bregulations?\b/i.test(all) && !/placement|recruit|drive|compan|eligib/i.test(all)) continue;
     const twin = out.find((x) => x.id === id && x.kind === kind);
     if (twin) { twin.rules?.push(...(clean.rules || [])); twin.facts?.push(...(clean.facts || [])); } else out.push(clean);
   }
@@ -260,7 +326,10 @@ export async function read(env, question, documents, only) {
   if (best?.docs.missed) best = [best, await attempt(best.reader, ALL_BY_MS, relevant(question, documents))].filter(Boolean).sort((a, b) => a.docs.doubts - b.docs.doubts)[0];
   // Still skipping one about the student? Plain code reads that record, so a conflict can't go unnoticed.
   if (best?.docs.missed) best.docs.push(...readWithCode(question, official).filter((d) => d.kind === "student" && !best.docs.some((x) => x.id === d.id)));
+  // No policy read at all? Take the plain reading of it, or the policy would go uncited.
+  if (best && !best.docs.some((d) => d.rules?.length)) best.docs.push(...readWithCode(question, official).filter((d) => d.rules?.length && !best.docs.some((x) => x.id === d.id)));
   if (best) best.docs.push(...heard.map(({ id }) => ({ id, kind: "student", status: "unofficial", supersedes: [], facts: [] }))); // listed so the page can say why they don't count
-  if (best) return { ...best, errors, neurons, calls };
-  return { reader: "code-only", errors, neurons, calls, docs: readWithCode(question, documents) };
+  best ||= { reader: "code-only", docs: readWithCode(question, documents) };
+  applyLimits(best.docs, documents);
+  return { ...best, errors, neurons, calls };
 }

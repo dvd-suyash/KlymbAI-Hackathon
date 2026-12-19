@@ -18,8 +18,8 @@ const CHANNEL = /^\W*screenshot\b|\bwhats ?app\b|\btelegram\b|\bgroup chat\b|^\W
 const PERSONAL = /\b(senior|classmate|friend|roommate|resume|cv|rumou?r|self[- ]?reported|heard)\b/i;
 const HEARSAY = /\b(i heard|trust me|someone said)\b/i;
 
-// A record that opens with the office's own name, such as "Exam Cell statement: ...".
-export const fromOffice = ({ id, ...fields }) => /^\W*(registrar|exam cell|examination (cell|branch|section)|controller of examinations|academic office|admissions)\b/i.test(strings(fields)[0] ?? "");
+// A record that opens with the office's own name, such as "Exam Cell statement: ...", or "Official transcript, ..." or "Attendance record (academic office), ...".
+export const fromOffice = ({ id, ...fields }) => /^\W*(official (transcript|record|grade card|correction)|[a-z ]{4,40}\((exam cell|academic office|registrar)|registrar|exam cell|examination (cell|branch|section)|controller of examinations|academic office|admissions)\b/i.test(strings(fields)[0] ?? "");
 
 // Offices that may state a fact about a student but never set or change placement rules.
 export const noSayOnRules = ({ id, ...fields }) => /^\W*(library|hostel|sports|canteen|mess|alumni|transport|security)\b/i.test(strings(fields)[0] ?? "");
@@ -28,12 +28,32 @@ export const noSayOnRules = ({ id, ...fields }) => /^\W*(library|hostel|sports|c
 export const aboutRules = (text) => /gpa|backlog|arrear|\bkts?\b|eligib|criteri|cut-?off|polic|\brules?\b|condition|requir|exempt|waive|relax|withdraw|amend|revis|branch|batch|attendance|%|open to|only|at least|minimum|at most|maximum|must|may not|cannot/i.test(text);
 
 const MAIL = /^\W*(e-?mail|message|mail|letter|note|request)\s+(from|by)\b/i;
+// A form or declaration the student filled in is the student's own claim, whoever keeps it.
+const SELF_FILLED = /\b(form|application|declaration|undertaking|profile)\b[^:]{0,40}\b(submitted|filled(?: in| out)?|filed|signed|uploaded|made) by (?!.{0,20}\b(registrar|office|cell|dean|controller)\b)/i;
 const OFFICE = /\b(hr|recruit\w*|office|cell|section|branch|team|principal|warden|coordinator)\b/i;
+
+function distance(a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) row = row.reduce((next, _, j) => [...next, j ? Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] !== b[j - 1])) : i], []);
+  return row[b.length];
+}
+// "Pellex" for "Pellix", "Ananya" for "Anaya": the text has a near-miss of the name and never the name itself.
+export function lookalike(text, name) {
+  const words = (name || "").toLowerCase().split(" ").filter((w) => w.length > 3), seen = text.match(/\b[A-Z][a-z]{3,}\b/g) || [];
+  if (!words.length || words.some((w) => new RegExp(`\\b${w.replace(/\W/g, "\\$&")}\\b`, "i").test(text))) return false;
+  return seen.some((s) => words.some((w) => distance(s.toLowerCase(), w) <= (w.length > 4 ? 2 : 1)));
+}
+
+// "Official transcript, Tarini: ..." names someone, and it isn't the student. A record that names nobody may still be theirs.
+export function someoneElse(text, { student, rolls }) {
+  const named = /(?:,|\bfor|\bof)\s+[A-Z][a-z]{2,}(?:\s[A-Z][a-z]+)?\s*[:(]/.test(text);
+  return named && Boolean(student) && !rolls.some((r) => text.includes(r)) && !text.match(ROLL) && !student.split(" ").some((w) => mentions(text, w));
+}
 
 // An order, amendment or policy that names only some other company's drive.
 export function otherDrive(text, question) {
   const { drive } = target(question), asked = question.toLowerCase().match(/[\w&]+/g) || [];
-  const named = [...text.matchAll(/\b(?:the|for|to) ([A-Z][\w&]*(?: [A-Z][\w&]*)*) (?:campus )?(?:drive|policy|rules|role)\b/g)].map((m) => m[1])
+  const named = [...text.matchAll(/\b(?:the|for|to) ([A-Z][\w&]*(?: [A-Z][\w&]*)*) (?:(?:final|revised|campus|placement|recruitment) ){0,2}(?:drive|policy|rules|role|criteria|cutoff)\b/g)].map((m) => m[1])
     .filter((n) => !/\b(Placement|General|Final|Campus|Training|Career|Office|Cell|Attendance|Backlog|CGPA)\b/.test(n));
   return named.length > 0 && !mentions(text, drive) && !coversAll(text)
     && named.every((n) => !(drive && n.toLowerCase().startsWith(drive.toLowerCase())) && !n.toLowerCase().split(" ").every((w) => asked.includes(w)));
@@ -44,6 +64,6 @@ export function isHearsay({ id, ...fields }) {
     // The sender is named just before the first colon, or at the very start.
     const colon = text.search(/:\s/);
     const head = colon > 0 && colon < 120 ? text.slice(0, colon).split(/[.!?]\s+/).pop() : text.slice(0, 40);
-    return CHANNEL.test(head) || (MAIL.test(head) && !AUTHORITY.test(head) && !OFFICE.test(head)) || (!AUTHORITY.test(head) && (PERSONAL.test(head) || HEARSAY.test(text)));
+    return CHANNEL.test(head) || SELF_FILLED.test(head) || (MAIL.test(head) && !AUTHORITY.test(head) && !OFFICE.test(head)) || (!AUTHORITY.test(head) && (PERSONAL.test(head) || HEARSAY.test(text)));
   });
 }

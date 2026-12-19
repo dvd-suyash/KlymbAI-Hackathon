@@ -5,6 +5,7 @@ import app from "../src/index.js";
 import { cases, packet } from "./cases.js";
 import { hard } from "./hard.js";
 import { official } from "./official.js";
+import { tricky } from "./tricky.js";
 
 let seed = 7;
 const rnd = (n) => (seed = (seed * 48271) % 2147483647) % n, pick = (a) => a[rnd(a.length)];
@@ -33,7 +34,7 @@ async function check(body, env) {
 const muted = async (f) => { const e = console.error; console.error = () => {}; try { await f(); } finally { console.error = e; } };
 
 test("random and hostile model replies always give a valid response", () => muted(async () => {
-  for (const c of [...cases, ...hard, ...official]) {
+  for (const c of [...cases, ...hard, ...official, ...tricky]) {
     const p = packet(c), ids = p.documents.map((d) => d.id);
     for (let i = 0; i < 100; i++) await check(p, { AI: { run: async () => ({ choices: [{ message: { content: reply(ids) } }] }) } });
   }
@@ -43,5 +44,5 @@ test("odd IDs, tiny packets and a dead model still give a valid response", () =>
   const q = "Is Asha Verma (21CS045) eligible for Nexa Systems?", text = "Final policy. Nexa Systems: CGPA 7.0 and no active backlogs.";
   for (const ids of [["1"], [1, 2], ["a b", "A B", "ä/1"], ["__proto__", "constructor", "toString"], [" D1", "D1 ", "D1"]])
     await check({ case_id: 12, question: q, documents: ids.map((id) => ({ id, text })) }, dead);
-  for (const c of [...cases, ...hard, ...official]) await check(packet(c), dead);
+  for (const c of [...cases, ...hard, ...official, ...tricky]) await check(packet(c), dead);
 }));

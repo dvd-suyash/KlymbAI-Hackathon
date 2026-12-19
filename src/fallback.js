@@ -1,11 +1,12 @@
 // Last resort when no model answers. Reads common wording only, and adds an unreadable condition
 // rather than guess, so that it leans towards "insufficient_info".
-import { BRANCH, coversAll, isHearsay, mentions, ROLL, strings, target } from "./source.js";
+import { aboutRules, BRANCH, coversAll, isHearsay, mentions, ROLL, strings, target } from "./source.js";
 
 const COUNT = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4 };
 const first = (t, ...patterns) => { for (const p of patterns) { const m = t.match(p); if (m) return m[1]; } };
 
-function measures(t) {
+function measures(text) {
+  const t = text.replace(/\bsgpa\D{0,32}?\d+(\.\d+)?/g, " "); // one semester's average is not the CGPA
   const n = (v) => (v === undefined ? undefined : Number(v));
   return {
     cgpa: n(first(t, /gpa\D{0,32}?(\d{1,2}(?:\.\d+)?)(?!\s*%)/, /(\d{1,2}(?:\.\d+)?)\s*c?gpa/)),
@@ -55,7 +56,7 @@ export function readWithCode(question, documents) {
     if (open) rules.push({ field: "branch", op: "in", value: open[1].match(/[A-Z]{2,4}/g) });
     // Wording this reader can't interpret: give up on the whole record instead of half-reading it.
     if (/\b(or at least|either|unless|except|exempt\w*|waive\w*|removed|respectively|cannot|may not|withdrawn|only)\b|;/.test(t) || (t.match(/gpa/g) || []).length > 1) rules.splice(0, rules.length, { field: "unreadable_condition", op: "==", value: true });
-    if (rules.length || status === "draft") out.push({ ...base, kind: "policy", scope: general ? "general" : "drive", replaces_all: /\bin full\b/.test(t), rules });
+    if ((rules.length && aboutRules(raw)) || status === "draft") out.push({ ...base, kind: "policy", scope: general ? "general" : "drive", replaces_all: /\bin full\b/.test(t), rules });
   }
   return out;
 }

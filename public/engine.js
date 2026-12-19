@@ -1,5 +1,6 @@
 // Decides eligibility from extracted facts. No AI here: same facts in, same verdict out.
 // doc:  { id, kind: "policy"|"student", status: "final"|"draft"|"official"|"correction"|"unofficial", issued_by, date,
+//         a fact may list `needs`: other records it only holds together with.
 //         scope: "drive"|"general", supersedes: [id], replaces_all, withdraws, removes: [field], rules, facts: [{field,value}] }
 // rule: { field, op, value, when? } | { any: [rule], when? } | { all: [rule], when? }
 import { compare, date } from "./values.js";
@@ -36,9 +37,9 @@ export function resolve(docs) {
     })));
 
   const facts = {};
-  const add = (d, field, value) => (facts[field] ||= []).push({ doc: d.id, value, junior: JUNIOR.test(d.issued_by || "") });
+  const add = (d, field, value, needs) => (facts[field] ||= []).push({ doc: d.id, value, needs: list(needs), junior: JUNIOR.test(d.issued_by || "") });
   for (const d of live.filter((d) => d.kind === "student"))
-    for (const f of list(d.facts)) if (!replaced(d, (o) => list(o.facts).some((x) => x.field === f.field))) add(d, f.field, f.value);
+    for (const f of list(d.facts)) if (!replaced(d, (o) => list(o.facts).some((x) => x.field === f.field))) add(d, f.field, f.value, f.needs);
   // A withdrawn record leaves its facts unknown, unless an earlier one stands again.
   const notices = live.filter((o) => o.withdraws);
   for (const o of notices)
@@ -69,7 +70,7 @@ function check(rule, facts) {
   return { v: Boolean(good), field: rule.field, values: [(good || bad).value] };
 }
 
-const within = (facts, ids) => Object.fromEntries(Object.entries(facts).map(([k, v]) => [k, v.filter((f) => ids.includes(f.doc))]));
+const within = (facts, ids) => Object.fromEntries(Object.entries(facts).map(([k, v]) => [k, v.filter((f) => [f.doc, ...f.needs].every((id) => ids.includes(id)))]));
 function implies(a, b) {
   if (a.when || b.when || a.any || b.any || a.all || b.all || a.field !== b.field) return JSON.stringify(a) === JSON.stringify(b);
   if (a.op !== b.op) return false;
@@ -110,7 +111,7 @@ function smallest(candidates, proves) {
 
 export function decide(docs, allIds = docs.map((d) => d.id)) {
   const world = resolve(docs), { decision, checks } = judge(world);
-  const records = (rule) => [...conditions(rule), ...[rule.when || []].flat().flatMap(conditions)].flatMap((c) => (world.facts[c.field] || []).map((f) => f.doc));
+  const records = (rule) => [...conditions(rule), ...[rule.when || []].flat().flatMap(conditions)].flatMap((c) => (world.facts[c.field] || []).flatMap((f) => [f.doc, ...f.needs]));
   let evidence;
   if (decision === "eligible") {
     evidence = smallest(checks.flatMap((c) => [c.doc, ...c.removedBy, ...records(c.rule)]), (s) => judge(world, s).decision === decision);

@@ -54,7 +54,7 @@ npx wrangler login
 echo 'GEMINI_API_KEY=your-key' > .dev.vars     # optional, for the Google backup; git ignores this file
 npm run dev
 npm test                                   # engine, reader checks and output contract, no AI needed
-node test/live.js http://localhost:8787    # scores the cases using the published formula; SET=hard runs the 68 hard ones, SET=official the 21 in the organisers' format
+node test/live.js http://localhost:8787    # scores the cases using the published formula; SET=hard runs the 68 hard ones, SET=official the 21 in the organisers' format, SET=tricky 15 near-miss ones
 ```
 
 ## Limits

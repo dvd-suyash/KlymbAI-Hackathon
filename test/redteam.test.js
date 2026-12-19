@@ -316,3 +316,48 @@ test("a venue or library notice doesn't cost extra model calls", async () => {
   for (const text of ["Placement cell notice: the Nexa drive will be held in Hall 2.", "Notice: carry your college ID to every drive.", "Library notice, Asha: one book is overdue."]) { runs = 0; assert.equal((await more(text)).decision, "eligible"); assert.equal(runs, 1, text); }
   runs = 0; await more("Amendment for Nexa: attendance of 75% is required."); assert.ok(runs > 1);
 });
+
+// Found by the packets in test/tricky.json.
+test("a limit on the backlog rule is kept and settled from the course's own record", async () => {
+  const policy = { id: "D1", kind: "policy", status: "final", rules: [r("active_backlogs", "==", 0)] }, owes = { id: "D3", kind: "student", status: "official", facts: [{ field: "active_backlogs", value: 1, quote: "one active backlog" }] };
+  const ask = async (course, rule = "no active backlog in any credit course") => {
+    const t = setup(async () => JSON.parse(modelReply([policy, owes])));
+    const o = await t.ask({ case_id: "c", question: "Is Asha eligible for Nexa?", documents: [{ id: "D1", text: `Nexa policy (final): ${rule}.` }, { id: "D3", text: "Exam cell record, Asha: one active backlog (HS110)." }, { id: "D7", text: course }] });
+    return `${o.decision} ${o.evidence.join()}`;
+  };
+  assert.equal(await ask("Academic regulations: HS110 is a non-credit course."), "eligible D1,D3,D7");
+  assert.equal(await ask("Academic regulations: HS110 carries 2 credits."), "ineligible D1,D3,D7");
+  assert.equal(await ask("Academic regulations: HS120 carries 2 credits."), "insufficient_info D1,D3");
+  assert.equal(await ask("WhatsApp forward: HS110 is a non-credit course."), "insufficient_info D1,D3");
+  assert.equal(await ask("Academic regulations: HS110 is a non-credit course.", "no active backlogs"), "ineligible D1,D3");
+});
+test("a semester average is never the CGPA, and a student's own form is never proof", () => {
+  const read = (text, quote) => read1(text, { kind: "student", facts: [r("cgpa", "", 7.8, { quote })] })[0];
+  assert.equal(read("Semester 6 grade card, Asha Verma: SGPA 7.8.", "SGPA 7.8").facts[0].field, "sgpa");
+  assert.equal(read("Grade card, Asha Verma: SGPA 7.1, CGPA 7.8.", "CGPA 7.8").facts[0].field, "cgpa");
+  assert.equal(read("Registration form submitted by Asha Verma: CGPA 7.8.", "CGPA 7.8").status, "unofficial");
+  assert.equal(read("Eligibility form filed by the Registrar, Asha Verma: CGPA 7.8.", "CGPA 7.8").status, "final");
+});
+test("near-miss names are someone else", () => {
+  const q = "Does Anaya qualify for the Pellix drive?";
+  const kept = (text, kind) => read1(text, { kind, status: "official", facts: [], rules: [r("cgpa", ">=", 7)] }, q).length;
+  for (const t of ["Official transcript, Ananya: CGPA 7.", "Official transcript, Rhea: CGPA 7."]) assert.equal(kept(t, "student"), 0, t);
+  for (const t of ["Official transcript, Anaya: CGPA 7.", "Official correction to D3: CGPA is 7.", "Registrar transcript, 22IT145: CGPA 7."]) assert.equal(kept(t, "student"), 1, t);
+  for (const t of ["Correction to the Pellex final policy: CGPA 7.", "Pellex drive policy (final): CGPA 7."]) assert.equal(kept(t, "policy"), 0, t);
+  for (const t of ["Correction to the Pellix final policy: CGPA 7.", "General rule for every campus drive: CGPA 7.", "Placement cell amendment: the cutoff is CGPA 7."]) assert.equal(kept(t, "policy"), 1, t);
+});
+test("a misplaced bracket doesn't lose the reading", () => {
+  const good = JSON.stringify({ docs: [{ id: "D1", kind: "policy", status: "final", rules: [r("cgpa", ">=", 7), r("active_backlogs", "==", 0)] }] });
+  for (const broken of [good.replace("]}]}", "}]}]}"), good.replace("]}]}", "]}"), good.replace("]}]}", "]]}]}"), good]) {
+    const out = parse(broken, [{ id: "D1", text: "CGPA 7 and 0 backlogs }]" }]);
+    assert.deepEqual([out[0].rules.length, out.doubts], [2, broken === good ? 0 : 1], broken);
+  }
+});
+test("genuine records stay official, empty conditions are ignored, and an empty reading still finds the policy", async () => {
+  for (const t of ["Official transcript, Asha Verma: CGPA 7.", "Attendance record (academic office), Asha Verma: CGPA 7."]) assert.equal(read1(t, { kind: "student", status: "unofficial", facts: [r("cgpa", "", 7, { quote: "CGPA 7" })] })[0].status, "official", t);
+  assert.equal(read1("From my friend: official transcript of Asha Verma: CGPA 7.", { kind: "student", status: "official", facts: [] })[0].status, "unofficial");
+  assert.deepEqual(read1("Nexa policy: CGPA 7.", { kind: "policy", status: "final", rules: [r("cgpa", ">=", 7, { when: r("branch", "!=", null) })] })[0].rules, [r("cgpa", ">=", 7)]);
+  const t = setup(async () => JSON.parse(modelReply([])));
+  const o = await t.ask({ case_id: "c", question: "Is Asha eligible for Nexa?", documents: [{ id: "D1", text: "Nexa drive policy (final): CGPA of at least 7.0 and zero active backlogs." }, { id: "D2", text: "Official transcript, Asha: CGPA 6.1." }] });
+  assert.equal(`${o.decision} ${o.evidence.join()}`, "ineligible D1,D2");
+});

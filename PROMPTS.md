@@ -87,6 +87,20 @@ How this entry was steered, tested and revised. Built on 19 December 2026 with C
     > based on this should we also worry about the ui? also, what else can we do to make this a sureshot win?
 
     The AI reviewed the whole page and found that on phones the verdict changed off-screen.
+21. **10:40 PM**
+    > i will give you some tricky test cases next. wait
+
+    I then pasted five full packets, written for me by Claude in a separate chat. The tricks in them are Claude's. The live site solved 2 of the 5 every time.
+22. **10:51 PM**
+    > When a rule has a limit the app can't confirm, such as no record saying whether HS110 is a credit course, should it answer "not enough info" or treat the backlog as a disqualifier? also go ahead with all three fixes.
+
+    The question was the AI's own, which I sent back. It recommended "not enough info" and built that, with the three fixes I approved.
+23. **10:56 PM**
+    > if you need more API keys of gemini, use all the gemini keys you can find in all env files on my computer. go for it.
+24. **10:57 PM**
+    > no. use the api. none have billing and all are kinda lying idle. but only use them for testing for now. [...]
+
+    The AI used two more keys, for testing only. They had already run out of the same daily allowance.
 
 One message is left out because it contained the Gemini key.
 
@@ -162,11 +176,24 @@ Prompt 16 led to this. The answers were fixed before any model saw the cases. Ea
 | "The Nexa drive will be held in Hall 2" counted as a skipped rule and caused extra AI calls in every packet | Only records that mention a requirement count. The slowest answer fell from 12 to 5.7 seconds |
 | On phones, pulling out a record changed the verdict off-screen | The verdict stays at the top while you scroll the proof |
 
+## Five packets from a separate chat
+
+Prompts 21 and 22 led to this. The AI ran the packets on the live site, three times each, before changing anything. Nearly all runs were answered by the second Gemini model, because the stronger models had used up their free allowance.
+
+| What we saw | What we changed |
+|---|---|
+| A CGPA typed on the student's own form, or a semester's SGPA, was taken as the CGPA (48, 48, 48) | A student's own form is never proof, and an SGPA is never a CGPA |
+| A correction for "Pellex" was applied to "Pellix" (100, 20, 20) | Near-miss names of companies and students are ignored |
+| "No backlog in any credit course" was read as "no backlogs", which wrongly rejected a student (40, 40, 40) | Code keeps the limit and looks up the course's own record. If no record settles it, the answer is `insufficient_info` |
+| The other two packets scored 100 each time | Nothing |
+| Ten variants written by the AI, with answers fixed first, showed more misses: a misplaced bracket lost a whole reading, and official records were labelled unofficial | Fixed in code. The instructions to the model didn't change |
+
 ## Results and what is still unproven
 
 | Check | Result |
 |---|---|
-| Code tests | 72 of 72 pass |
+| Code tests | 77 of 77 pass |
+| The five packets and ten variants after the fixes, second Gemini model, final code replayed on saved replies | 13 of 13 answered cases scored 100; 2 not answered yet |
 | Live cases on the rebuilt version, before its last fixes | 93.9 average over 31 cases |
 | Live cases with Cloudflare's models, before the backup was added | 27 of 27 completed cases scored 100 |
 | Live cases not yet run with Cloudflare's models | 8, because the free daily AI allowance ran out |

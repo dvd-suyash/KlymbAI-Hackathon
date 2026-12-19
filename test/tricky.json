@@ -1,0 +1,689 @@
+{
+ "note": "Written by Claude in a separate chat at the entrant's request. The tricks are Claude's, not the entrant's.",
+ "cases": [
+  {
+   "request": {
+    "case_id": "placement-01",
+    "question": "Does Tara qualify for the Lumora campus placement drive?",
+    "documents": [
+     {
+      "id": "D1",
+      "text": "Hostel office notice: mess breakfast moves to 7:30–9:30 am from Monday."
+     },
+     {
+      "id": "D2",
+      "text": "Velto drive policy (final): latest-semester SGPA of at least 7.5 and no more than one active backlog."
+     },
+     {
+      "id": "D3",
+      "text": "Lumora drive policy (draft): CGPA of at least 7.0 and no more than one active backlog."
+     },
+     {
+      "id": "D4",
+      "text": "Placement cell notice: the Lumora aptitude test is on 9 Jan in Seminar Hall 2."
+     },
+     {
+      "id": "D5",
+      "text": "Official transcript, Tarini: CGPA 7.8."
+     },
+     {
+      "id": "D6",
+      "text": "Lumara drive policy (final): CGPA of at least 6.5 and zero active backlogs."
+     },
+     {
+      "id": "D7",
+      "text": "Message from Aditya (senior) in the batch chat: 'Lumora shortlists fast, fill the form tonight.'"
+     },
+     {
+      "id": "D8",
+      "text": "Exam cell record, Tara: no active backlogs."
+     },
+     {
+      "id": "D9",
+      "text": "Library notice: overdue fines are waived for final-year students until 31 Dec."
+     },
+     {
+      "id": "D10",
+      "text": "Semester 6 grade card (exam cell), Taran: SGPA 6.4."
+     },
+     {
+      "id": "D11",
+      "text": "Lumora drive policy (final): CGPA of at least 7.0 and zero active backlogs."
+     },
+     {
+      "id": "D12",
+      "text": "Placement cell notice: Lumora registrations close on 2 Jan at 5 pm."
+     },
+     {
+      "id": "D13",
+      "text": "Exam cell record, Tarini: one active backlog (CS302)."
+     },
+     {
+      "id": "D14",
+      "text": "Lumora registration form submitted by Tara: 'CGPA: 7.8 (proof: my Semester 6 grade card).'"
+     },
+     {
+      "id": "D15",
+      "text": "Training and Placement Office notice: resume-writing workshop on 16 Dec in the main auditorium."
+     },
+     {
+      "id": "D16",
+      "text": "Sports office notice: the inter-hostel cricket final is on Sunday."
+     },
+     {
+      "id": "D17",
+      "text": "Exam cell notice: hall tickets for the December supplementary exams are at the counter."
+     },
+     {
+      "id": "D18",
+      "text": "Semester 6 grade card (exam cell), Tara: SGPA 7.8."
+     },
+     {
+      "id": "D19",
+      "text": "Message from Rhea in the batch chat: 'Velto is going by SGPA this year, not CGPA.'"
+     },
+     {
+      "id": "D20",
+      "text": "Exam cell record, Taran: no active backlogs."
+     },
+     {
+      "id": "D21",
+      "text": "Velto drive policy (draft): latest-semester SGPA of at least 8.0."
+     },
+     {
+      "id": "D22",
+      "text": "Placement cell notice: formal dress is expected at all January drives."
+     },
+     {
+      "id": "D23",
+      "text": "Department notice (CSE): final-year project reviews are on 18 Dec."
+     },
+     {
+      "id": "D24",
+      "text": "Placement cell notice: Lumara interviews have moved to 12 Jan."
+     },
+     {
+      "id": "D25",
+      "text": "Message from Kabir (student placement coordinator): 'For Lumora, just quote the number on your latest grade card.'"
+     },
+     {
+      "id": "D26",
+      "text": "Official transcript, Tara: CGPA 6.7 after six semesters."
+     },
+     {
+      "id": "D27",
+      "text": "Official transcript, Rhea: CGPA 7.1."
+     },
+     {
+      "id": "D28",
+      "text": "Exam cell record, Rhea: no active backlogs."
+     },
+     {
+      "id": "D29",
+      "text": "Message from Tarini in the batch chat: 'Can someone share the Lumora form link?'"
+     },
+     {
+      "id": "D30",
+      "text": "Placement cell notice: Lumora will email the final shortlist on 5 Jan."
+     }
+    ]
+   },
+   "expected": {
+    "decision": "ineligible",
+    "evidence": [
+     "D11",
+     "D26"
+    ]
+   },
+   "trap": "Tara's form claims 'CGPA 7.8' and points to a genuine exam-cell grade card (D18), but that 7.8 is her Semester 6 SGPA, so it neither proves her CGPA nor conflicts with her transcript. The transcript (D26) puts her CGPA at 6.7, below the 7.0 in Lumora's final policy (D11), so she is ineligible; Velto's SGPA rule, Lumara's lower cutoff and Tarini's real 7.8 are near-misses."
+  },
+  {
+   "request": {
+    "case_id": "placement-02",
+    "question": "Does Rohan qualify for the Tarvex campus placement drive?",
+    "documents": [
+     {
+      "id": "D1",
+      "text": "Placement cell notice: Tarvex pre-placement talk on 6 Jan at 10 am in Seminar Hall 1."
+     },
+     {
+      "id": "D2",
+      "text": "Tarvix drive policy (final): CGPA of at least 6.5 and no more than one active backlog."
+     },
+     {
+      "id": "D3",
+      "text": "Official transcript issued by the Controller of Examinations on 2 Dec, Rohan: CGPA 7.3."
+     },
+     {
+      "id": "D4",
+      "text": "Message from Sneha in the batch chat: 'The Tarvex test has two coding questions and 30 MCQs.'"
+     },
+     {
+      "id": "D5",
+      "text": "Official transcript issued by the Controller of Examinations on 2 Dec, Rohit: CGPA 6.9."
+     },
+     {
+      "id": "D6",
+      "text": "Hostel office notice: room inspections on 14 Dec."
+     },
+     {
+      "id": "D7",
+      "text": "Tarvex drive policy (draft): CGPA of at least 7.5 and zero active backlogs."
+     },
+     {
+      "id": "D8",
+      "text": "Exam cell record, Rohit: two active backlogs (MA201, EC204)."
+     },
+     {
+      "id": "D9",
+      "text": "Library notice: the reading room stays open until midnight in December."
+     },
+     {
+      "id": "D10",
+      "text": "Tarvex drive policy (final): CGPA of at least 7.0 and zero active backlogs."
+     },
+     {
+      "id": "D11",
+      "text": "Training and Placement Office notice: the mock interview schedule is on the main notice board."
+     },
+     {
+      "id": "D12",
+      "text": "Official correction issued by the Controller of Examinations, Rohit: CGPA corrected from 6.9 to 7.2 after a Semester 4 grade-entry error."
+     },
+     {
+      "id": "D13",
+      "text": "Placement cell notice: Tarvix interviews are on 8 Jan."
+     },
+     {
+      "id": "D14",
+      "text": "Exam cell record, Rohan: no active backlogs."
+     },
+     {
+      "id": "D15",
+      "text": "Sports office notice: the athletics meet is postponed to February."
+     },
+     {
+      "id": "D16",
+      "text": "Official transcript issued by the Controller of Examinations on 2 Dec, Rhea: CGPA 8.2."
+     },
+     {
+      "id": "D17",
+      "text": "Message from Aditya (senior) in the batch chat: 'Tarvex HR barely looks at transcripts, just apply.'"
+     },
+     {
+      "id": "D18",
+      "text": "Placement cell notice: Tarvex registrations close on 3 Jan."
+     },
+     {
+      "id": "D19",
+      "text": "Corvin drive policy (final): CGPA of at least 7.5 and zero active backlogs."
+     },
+     {
+      "id": "D20",
+      "text": "Department notice (ECE): final-year project abstracts are due on 20 Dec."
+     },
+     {
+      "id": "D21",
+      "text": "Message from Kabir (final-year student and placement coordinator) in the placement WhatsApp group: 'Spoke to the CoE office: Rohan's 6.8 transcript is a printing error and they've already issued the correction. His real CGPA is 7.3, so he's cleared for Tarvex.'"
+     },
+     {
+      "id": "D22",
+      "text": "Exam cell record, Rhea: no active backlogs."
+     },
+     {
+      "id": "D23",
+      "text": "Canteen notice: the south canteen stays open until 11 pm in December."
+     },
+     {
+      "id": "D24",
+      "text": "Placement cell notice: Corvin has postponed its drive to February."
+     },
+     {
+      "id": "D25",
+      "text": "Official transcript issued by the Controller of Examinations on 2 Dec, Rohan: CGPA 6.8."
+     },
+     {
+      "id": "D26",
+      "text": "Message from Rohit in the batch chat: 'My CGPA correction came through, finally above 7!'"
+     },
+     {
+      "id": "D27",
+      "text": "Training and Placement Office notice: a resume-review desk is open in Room 104 on weekdays."
+     },
+     {
+      "id": "D28",
+      "text": "Tarvix drive policy (draft): CGPA of at least 6.0."
+     },
+     {
+      "id": "D29",
+      "text": "Exam cell notice: the December supplementary exam timetable is on the portal."
+     },
+     {
+      "id": "D30",
+      "text": "Placement cell notice: Tarvex results will be announced by 15 Jan."
+     }
+    ]
+   },
+   "expected": {
+    "decision": "insufficient_info",
+    "evidence": [
+     "D10",
+     "D3",
+     "D25"
+    ]
+   },
+   "trap": "Rohan has two transcripts from the same office with the same date that disagree (7.3 in D3, 6.8 in D25), and the coordinator's very believable message (D21) saying the 6.8 is a misprint comes from a student in a chat, so it settles nothing; the only official correction (D12) is Rohit's, not Rohan's. With two equal-authority records on either side of the 7.0 cutoff, the answer is insufficient_info citing the policy and both transcripts."
+  },
+  {
+   "request": {
+    "case_id": "placement-03",
+    "question": "Does Nikhil qualify for the Pellix campus placement drive?",
+    "documents": [
+     {
+      "id": "D1",
+      "text": "Pellix drive policy (draft): CGPA of at least 6.5 and no more than two active backlogs."
+     },
+     {
+      "id": "D2",
+      "text": "Placement cell notice: the Pellix online test is on 11 Jan at 9 am in Computer Lab 3."
+     },
+     {
+      "id": "D3",
+      "text": "Official transcript, Akhil: CGPA 6.9."
+     },
+     {
+      "id": "D4",
+      "text": "Message from Sana in the batch chat: 'Pellix asks a lot of SQL in the interview.'"
+     },
+     {
+      "id": "D5",
+      "text": "Pellex drive policy (final): CGPA of at least 7.0 and no more than one active backlog."
+     },
+     {
+      "id": "D6",
+      "text": "Hostel office notice: no hot water on Sunday morning."
+     },
+     {
+      "id": "D7",
+      "text": "Pellix drive policy (final): CGPA of at least 7.0 and zero active backlogs."
+     },
+     {
+      "id": "D8",
+      "text": "Exam cell record, Akhil: no active backlogs."
+     },
+     {
+      "id": "D9",
+      "text": "Official correction to the Pellex final policy, issued by the Training and Placement Officer on 2 Dec: zero active backlogs; the 'one backlog' wording was an error."
+     },
+     {
+      "id": "D10",
+      "text": "Library notice: IEEE journal access is now open to final-year students."
+     },
+     {
+      "id": "D11",
+      "text": "Official transcript, Nikhil: CGPA 7.4."
+     },
+     {
+      "id": "D12",
+      "text": "Placement cell notice: Pellix registrations close on 4 Jan."
+     },
+     {
+      "id": "D13",
+      "text": "Message from Aditya (senior) in the batch chat: 'Pellix offered 12 LPA last year.'"
+     },
+     {
+      "id": "D14",
+      "text": "Sports office notice: badminton court bookings are now online."
+     },
+     {
+      "id": "D15",
+      "text": "Official correction to the Pellix final policy, issued by the Training and Placement Officer on 28 Nov: the backlog rule should read 'no more than one active backlog'; 'zero' was a typing error."
+     },
+     {
+      "id": "D16",
+      "text": "Exam cell record, Nikita: two active backlogs (EC305, MA301)."
+     },
+     {
+      "id": "D17",
+      "text": "Department notice (EEE): lab records are due on 19 Dec."
+     },
+     {
+      "id": "D18",
+      "text": "Exam cell record, Nikhil: one active backlog (EC305)."
+     },
+     {
+      "id": "D19",
+      "text": "Placement cell notice: the Pellex drive has moved to 20 Jan."
+     },
+     {
+      "id": "D20",
+      "text": "Official transcript, Nikita: CGPA 7.8."
+     },
+     {
+      "id": "D21",
+      "text": "Draxon drive policy (final): CGPA of at least 8.0 and zero active backlogs."
+     },
+     {
+      "id": "D22",
+      "text": "Message from Nikita in the batch chat: 'Does anyone have the Pellix test pattern?'"
+     },
+     {
+      "id": "D23",
+      "text": "Canteen notice: a new menu starts on Monday."
+     },
+     {
+      "id": "D24",
+      "text": "Training and Placement Office notice: mock group discussions every Friday in December."
+     },
+     {
+      "id": "D25",
+      "text": "Placement cell notice: the Draxon shortlist is on the portal."
+     },
+     {
+      "id": "D26",
+      "text": "Hostel office notice: collect winter blankets from the store by 20 Dec."
+     },
+     {
+      "id": "D27",
+      "text": "Pellix drive policy, revision 2 (draft, awaiting placement committee approval), 6 Dec: CGPA of at least 7.0 and zero active backlogs."
+     },
+     {
+      "id": "D28",
+      "text": "Message from Akhil in the batch chat: 'The Pellix form link isn't opening for me.'"
+     },
+     {
+      "id": "D29",
+      "text": "Placement cell notice: the Pellix pre-placement talk recording is uploaded."
+     },
+     {
+      "id": "D30",
+      "text": "Exam cell notice: the December supplementary exam timetable is on the portal."
+     }
+    ]
+   },
+   "expected": {
+    "decision": "eligible",
+    "evidence": [
+     "D7",
+     "D15",
+     "D11",
+     "D18"
+    ]
+   },
+   "trap": "The backlog rule changed twice: the official correction (D15, 28 Nov) allows one active backlog, while the newer-looking 'revision 2' (D27, 6 Dec) takes that back but is still a draft awaiting approval, so it doesn't count, and the 2 Dec correction (D9) is for Pellex, a different company. Under the corrected final policy (D7 + D15), Nikhil's CGPA 7.4 (D11) and single backlog (D18) pass, so he is eligible."
+  },
+  {
+   "request": {
+    "case_id": "placement-04",
+    "question": "Does Meera qualify for the Trellon campus placement drive?",
+    "documents": [
+     {
+      "id": "D1",
+      "text": "Placement cell notice: the Trellon drive is on 13 Jan; report by 8:30 am."
+     },
+     {
+      "id": "D2",
+      "text": "Exam cell record, Meena: one active backlog (HS120)."
+     },
+     {
+      "id": "D3",
+      "text": "Trellan drive policy (final): CGPA of at least 7.0 and no active backlog of any kind, including non-credit courses."
+     },
+     {
+      "id": "D4",
+      "text": "Message from Meera in the batch chat: 'Still stuck with the Constitution of India backlog, so Trellon is out for me.'"
+     },
+     {
+      "id": "D5",
+      "text": "Hostel office notice: visitors must sign in at the main gate after 8 pm."
+     },
+     {
+      "id": "D6",
+      "text": "Official transcript, Meena: CGPA 7.9."
+     },
+     {
+      "id": "D7",
+      "text": "Academic regulations (Dean Academics): HS120 Professional Ethics carries 2 credits."
+     },
+     {
+      "id": "D8",
+      "text": "Library notice: the e-book portal will be down on Saturday night."
+     },
+     {
+      "id": "D9",
+      "text": "Trellon drive policy (final): CGPA of at least 7.5 and no active backlog in any credit course."
+     },
+     {
+      "id": "D10",
+      "text": "Placement cell notice: the Trellan drive is on 15 Jan."
+     },
+     {
+      "id": "D11",
+      "text": "Sports office notice: gym timings are extended to 10 pm."
+     },
+     {
+      "id": "D12",
+      "text": "Official transcript, Meera: CGPA 8.1."
+     },
+     {
+      "id": "D13",
+      "text": "Training and Placement Office notice: the resume-review desk is open on weekdays in Room 104."
+     },
+     {
+      "id": "D14",
+      "text": "Exam cell record, Meera: one active backlog (HS110)."
+     },
+     {
+      "id": "D15",
+      "text": "Trellon drive policy (draft): CGPA of at least 7.0 and no active backlog in any credit course."
+     },
+     {
+      "id": "D16",
+      "text": "Department notice (Mechanical): workshop safety training on 17 Dec."
+     },
+     {
+      "id": "D17",
+      "text": "Marlo drive policy (final): CGPA of at least 6.0."
+     },
+     {
+      "id": "D18",
+      "text": "Official transcript, Rhea: CGPA 7.2."
+     },
+     {
+      "id": "D19",
+      "text": "Canteen notice: card payments only from January."
+     },
+     {
+      "id": "D20",
+      "text": "Exam cell notice: the December supplementary exam timetable is on the portal."
+     },
+     {
+      "id": "D21",
+      "text": "Academic regulations (Dean Academics): HS110 Constitution of India is a mandatory non-credit course (0 credits)."
+     },
+     {
+      "id": "D22",
+      "text": "Message from Meena in the batch chat: 'Is Trellon allowing any backlogs?'"
+     },
+     {
+      "id": "D23",
+      "text": "Placement cell notice: Marlo results are declared."
+     },
+     {
+      "id": "D24",
+      "text": "Exam cell record, Rhea: one active backlog (CS301)."
+     },
+     {
+      "id": "D25",
+      "text": "Academic regulations (Dean Academics): a backlog in a mandatory non-credit course must be cleared before the degree is awarded."
+     },
+     {
+      "id": "D26",
+      "text": "Placement cell notice: the Trellon test will be held offline."
+     },
+     {
+      "id": "D27",
+      "text": "Hostel office notice: the laundry room is closed on Tuesday."
+     },
+     {
+      "id": "D28",
+      "text": "Training and Placement Office notice: mock interviews run all week."
+     },
+     {
+      "id": "D29",
+      "text": "Message from Aditya (senior) in the batch chat: 'Trellon's HR round is only ten minutes.'"
+     },
+     {
+      "id": "D30",
+      "text": "Placement cell notice: the Trellon shortlist will be out by 20 Jan."
+     }
+    ]
+   },
+   "expected": {
+    "decision": "eligible",
+    "evidence": [
+     "D9",
+     "D12",
+     "D14",
+     "D21"
+    ]
+   },
+   "trap": "Everything says 'ineligible': Meera has an active backlog (D14), she says she's out (D4), and a regulation says non-credit backlogs must be cleared before the degree (D25). But Trellon's final policy (D9) only bars backlogs in credit courses and D21 shows HS110 carries 0 credits, so with CGPA 8.1 (D12) she is eligible; Trellan's stricter rule and Meena's 2-credit HS120 backlog are the near-misses."
+  },
+  {
+   "request": {
+    "case_id": "placement-05",
+    "question": "Does Anaya qualify for the Kestavo campus placement drive?",
+    "documents": [
+     {
+      "id": "D1",
+      "text": "Kestova drive policy (final): CGPA of at least 6.5 and zero active backlogs."
+     },
+     {
+      "id": "D2",
+      "text": "Placement cell notice: the Kestavo test is on 14 Jan in Lab 2."
+     },
+     {
+      "id": "D3",
+      "text": "Official transcript, Ananya: CGPA 6.4."
+     },
+     {
+      "id": "D4",
+      "text": "Hostel office notice: the common room TV is under repair."
+     },
+     {
+      "id": "D5",
+      "text": "Kestavo drive policy (draft): CGPA of at least 7.0 and zero active backlogs."
+     },
+     {
+      "id": "D6",
+      "text": "Message from Sana in the batch chat: 'Kestavo is hiring 40 people this year.'"
+     },
+     {
+      "id": "D7",
+      "text": "Official transcript, Anaya: CGPA 7.6."
+     },
+     {
+      "id": "D8",
+      "text": "Library notice: final-year students may borrow six books at a time."
+     },
+     {
+      "id": "D9",
+      "text": "Attendance record (academic office), Ananya: 82% in Semester 7."
+     },
+     {
+      "id": "D10",
+      "text": "Placement cell notice: the Kestova drive is cancelled."
+     },
+     {
+      "id": "D11",
+      "text": "Exam cell record, Ananya: one active backlog (CE302)."
+     },
+     {
+      "id": "D12",
+      "text": "Department notice (CSE): final-year project demos on 19 Dec."
+     },
+     {
+      "id": "D13",
+      "text": "Exam cell record, Anaya: no active backlogs."
+     },
+     {
+      "id": "D14",
+      "text": "Sports office notice: the swimming pool closes for winter on 15 Dec."
+     },
+     {
+      "id": "D15",
+      "text": "Training and Placement Office notice: aptitude practice tests every Saturday."
+     },
+     {
+      "id": "D16",
+      "text": "Message from Ananya in the batch chat: 'Finally crossed 80% attendance this semester!'"
+     },
+     {
+      "id": "D17",
+      "text": "Ferrin drive policy (final): CGPA of at least 7.5 and at least 80% attendance in Semester 7."
+     },
+     {
+      "id": "D18",
+      "text": "Canteen notice: the tea stall near Block C is open on Sundays."
+     },
+     {
+      "id": "D19",
+      "text": "Attendance record (academic office), Farhan: 71% in Semester 7."
+     },
+     {
+      "id": "D20",
+      "text": "Placement cell notice: Kestavo registrations close on 6 Jan."
+     },
+     {
+      "id": "D21",
+      "text": "Official transcript, Farhan: CGPA 8.0."
+     },
+     {
+      "id": "D22",
+      "text": "Kestavo drive policy (final): CGPA of at least 7.0 and zero active backlogs. Shortlisted students report at 8:30 am with two printed resumes. Candidates must also have at least 75% attendance in Semester 7."
+     },
+     {
+      "id": "D23",
+      "text": "Hostel office notice: the gate closes at 10 pm from 1 Jan."
+     },
+     {
+      "id": "D24",
+      "text": "Message from Aditya (senior) in the batch chat: 'Kestavo's interview has a puzzle round.'"
+     },
+     {
+      "id": "D25",
+      "text": "Placement cell notice: the Ferrin drive is on 18 Jan."
+     },
+     {
+      "id": "D26",
+      "text": "Exam cell record, Farhan: no active backlogs."
+     },
+     {
+      "id": "D27",
+      "text": "Department notice (Civil): site visit on 21 Dec."
+     },
+     {
+      "id": "D28",
+      "text": "Placement cell notice: Kestavo pre-placement talk slides are on the portal."
+     },
+     {
+      "id": "D29",
+      "text": "Message from Anaya in the batch chat: 'Registered for Kestavo, fingers crossed.'"
+     },
+     {
+      "id": "D30",
+      "text": "Placement cell notice: the Kestavo shortlist will be emailed by 16 Jan."
+     }
+    ]
+   },
+   "expected": {
+    "decision": "insufficient_info",
+    "evidence": [
+     "D22"
+    ]
+   },
+   "trap": "Kestavo's final policy (D22) tucks a third requirement, 75% attendance in Semester 7, behind a logistics line, the draft (D5) never had it, and the only attendance record that looks like hers belongs to Ananya (D9), not Anaya. Anaya's CGPA and backlogs are fine but no record mentions her attendance, so the answer is insufficient_info citing the policy alone."
+  }
+ ]
+}
