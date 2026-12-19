@@ -1,8 +1,9 @@
 // node test/live.js <base-url> : scores cases on a running server like the organisers do, four at a time.
-// ONLY=id,id limits the cases; REPEAT=n runs each one n times. SET=hard uses the hard cases. Exits 1 unless every run scores 100.
+// ONLY=id,id limits the cases; REPEAT=n runs each one n times. SET=hard or SET=official uses another set. Exits 1 unless every run scores 100.
 import { cases, packet, score } from "./cases.js";
 import { hard } from "./hard.js";
-const all = process.env.SET === "hard" ? hard : cases;
+import { official } from "./official.js";
+const all = { hard, official }[process.env.SET] || cases;
 const base = process.argv[2], only = process.env.ONLY?.split(",");
 const queue = all.filter((c) => !only || only.includes(c.id)).flatMap((c) => Array(Number(process.env.REPEAT || 1)).fill(c));
 const runs = queue.length;

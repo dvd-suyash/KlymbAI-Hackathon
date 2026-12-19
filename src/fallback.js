@@ -42,7 +42,8 @@ export function readWithCode(question, documents) {
       const facts = Object.entries(found).filter(([, v]) => v !== undefined).map(([field, value]) => ({ field, value }));
       if (count !== undefined) facts.push({ field: "active_backlogs", value: count });
       if (/\bwithdrawn|recalculated|withheld/.test(t)) facts.push({ field: "cgpa", value: null });
-      const branch = first(t, BRANCH);
+      else if (/\b(pending|awaited)\b/.test(t) && !facts.length) facts.push({ field: /backlog|arrear/.test(t) ? "active_backlogs" : "cgpa", value: null });
+      const branch = first(t, BRANCH, /\bbranch:? (cse|it|ece|eee|ee|me|ce)\b/);
       if (branch) facts.push({ field: "branch", value: branch });
       if (facts.length) out.push({ ...base, kind: "student", facts });
       continue;

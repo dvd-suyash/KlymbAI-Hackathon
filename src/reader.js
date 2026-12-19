@@ -193,7 +193,7 @@ export function parse(text, documents, question = "") {
 // A separate free allowance, for when Cloudflare's runs out.
 async function askGoogle(env, model, input) {
   const res = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
-    method: "POST", signal: AbortSignal.timeout(READ_TIMEOUT_MS),
+    method: "POST", signal: AbortSignal.timeout(ALL_BY_MS),
     headers: { "content-type": "application/json", authorization: `Bearer ${env.GEMINI_API_KEY}` },
     body: JSON.stringify({ model, ...input }),
   });
@@ -217,7 +217,8 @@ async function readWithModel(env, model, question, documents) {
   return { docs: parse(typeof text === "string" ? text : JSON.stringify(text), documents, question), neurons: res.usage?.neurons || 0 };
 }
 
-const READ_TIMEOUT_MS = 18000; // a stuck model must not hang the request
+// The organisers allow 30 seconds per request. Each reader must finish by these times, counted from the start.
+const CLOUDFLARE_BY_MS = 17000, GOOGLE_BY_MS = 21500, ALL_BY_MS = 25000;
 const HEDGE_MS = 8000; // after this, start the second model too and take whichever answers first
 function after(ms, value) {
   let timer;
@@ -225,16 +226,18 @@ function after(ms, value) {
 }
 
 export async function read(env, question, documents, only) {
-  const errors = [];
+  const errors = [], start = Date.now();
   let neurons = 0, calls = 0;
   // Chat and hearsay can never count, so no model sees them: they get no chance to talk it into anything.
   const heard = documents.filter(isHearsay), official = documents.filter((d) => !heard.includes(d));
-  const attempt = async (model, records = official) => {
+  const attempt = async (model, by = ALL_BY_MS, records = official) => {
+    const left = start + by - Date.now();
+    if (left < 1000) { errors.push(`${model}: no time left`); return null; }
     calls++;
-    const limit = after(READ_TIMEOUT_MS, null);
+    const limit = after(left, null);
     try {
       const r = await Promise.race([readWithModel(env, model, question, records), limit.done]);
-      if (!r) throw new Error(`no answer in ${READ_TIMEOUT_MS / 1000}s`);
+      if (!r) throw new Error(`no answer in ${Math.round(left / 1000)}s`);
       neurons += r.neurons;
       return { reader: model, docs: r.docs };
     } catch (e) { errors.push(`${model}: ${e.message}`); return null; } finally { limit.cancel(); }
@@ -242,19 +245,19 @@ export async function read(env, question, documents, only) {
   const sure = (r) => r && !r.docs.doubts;
   const [main, backup] = only ? [only] : MODELS;
 
-  const first = attempt(main), slow = after(HEDGE_MS, "slow");
+  const first = attempt(main, only ? ALL_BY_MS : CLOUDFLARE_BY_MS), slow = after(HEDGE_MS, "slow");
   let best = await (backup ? Promise.race([first, slow.done]) : first);
   slow.cancel();
   if (backup && !sure(best === "slow" ? null : best)) {
-    const second = attempt(backup);
+    const second = attempt(backup, CLOUDFLARE_BY_MS);
     const early = best === "slow" ? await Promise.race([first, second]) : null;
     if (sure(early)) best = early;
     else best = (await Promise.all([first, second])).filter(Boolean).sort((a, b) => a.docs.doubts - b.docs.doubts)[0];
   }
   // Google reads when both models failed, or when neither gave a reading free of doubts.
-  if (!only && env.GEMINI_API_KEY && !sure(best)) best = [best, (await attempt(GOOGLE[0])) || (!best && (await attempt(GOOGLE[1])))].filter(Boolean).sort((a, b) => a.docs.doubts - b.docs.doubts)[0];
+  if (!only && env.GEMINI_API_KEY && !sure(best)) best = [best, (await attempt(GOOGLE[0], GOOGLE_BY_MS)) || (!best && (await attempt(GOOGLE[1])))].filter(Boolean).sort((a, b) => a.docs.doubts - b.docs.doubts)[0];
   // A reading that left out a relevant record gets one more try, without the records that may have distracted it.
-  if (best?.docs.missed) best = [best, await attempt(best.reader, relevant(question, documents))].filter(Boolean).sort((a, b) => a.docs.doubts - b.docs.doubts)[0];
+  if (best?.docs.missed) best = [best, await attempt(best.reader, ALL_BY_MS, relevant(question, documents))].filter(Boolean).sort((a, b) => a.docs.doubts - b.docs.doubts)[0];
   if (best) best.docs.push(...heard.map(({ id }) => ({ id, kind: "student", status: "unofficial", supersedes: [], facts: [] }))); // listed so the page can say why they don't count
   if (best) return { ...best, errors, neurons, calls };
   return { reader: "code-only", errors, neurons, calls, docs: readWithCode(question, documents) };

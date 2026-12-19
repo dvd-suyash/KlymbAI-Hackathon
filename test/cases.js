@@ -59,10 +59,10 @@ const fillers = [
   ...firms.map((f, i) => `Placement Office, FINAL policy. ${f}: CGPA of ${(6 + i * 0.4).toFixed(1)} or higher${i % 2 ? " and no active backlogs" : ""}.`),
   ...notices, "Coordinator's note: Tessera may visit again in March.", "Sports office: inter-college football trials on 9 January.",
 ];
-export function packet({ id, question, key }) {
+export function packet({ id, question, key, fill = fillers }) {
   const docs = Object.entries(key).map(([id, v]) => (typeof v === "string" ? { id, text: v } : { id, ...v }));
   // step through the list so every packet mixes all the kinds
-  for (let i = 0; docs.length < 30; i++) docs.splice((i * 11 + 3) % (docs.length + 1), 0, { id: `F${i + 1}`, text: fillers[(i * 5) % fillers.length] });
+  for (let i = 0; docs.length < 30; i++) docs.splice((i * 11 + 3) % (docs.length + 1), 0, { id: `F${i + 1}`, text: fill[(i * 5) % fill.length] });
   return { case_id: id, question, documents: docs };
 }
 export function score(c, out) {

@@ -14,7 +14,7 @@ export const BRANCH = /\b(computer science|information technology|electronics|el
 export const coversAll = (text) => /\b(every|all|any)\b[^.]{0,30}\b(drives?|companies|recruiters?)\b/i.test(text);
 
 const AUTHORITY = /registrar|exam|controller|academic office|placement|admissions|t&p|dean|department|master record/i;
-const CHANNEL = /\bwhats ?app\b|\btelegram\b|\bgroup chat\b|^\W*(fwd?|forward(ed)? (by|from))\b|\b(facebook|instagram|discord|slack|signal|reddit|linkedin|sms)\s+(post|message|dm|chat|group|story|forward|thread)\b|\b(by|from) (a|my|his|her|some) (classmate|friend|senior|student)\b/i;
+const CHANNEL = /^\W*screenshot\b|\bwhats ?app\b|\btelegram\b|\bgroup chat\b|^\W*(fwd?|forward(ed)? (by|from))\b|\b(facebook|instagram|discord|slack|signal|reddit|linkedin|sms)\s+(post|message|dm|chat|group|story|forward|thread)\b|\b(by|from) (a|my|his|her|some) (classmate|friend|senior|student)\b/i;
 const PERSONAL = /\b(senior|classmate|friend|roommate|resume|cv|rumou?r|self[- ]?reported|heard)\b/i;
 const HEARSAY = /\b(i heard|trust me|someone said)\b/i;
 

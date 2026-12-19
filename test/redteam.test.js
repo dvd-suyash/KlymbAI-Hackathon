@@ -286,3 +286,21 @@ test("separate demands for separate branches are alternatives", () => {
   is([p, D3, S("D4", { branch: "Computer Science" })], "eligible D1,D3,D4");
   is([p, D3, S("D4", { branch: "Electronics" })], "ineligible D1,D3,D4");
 });
+test("every answer arrives within 30 seconds, even when services hang", async (c) => {
+  c.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const never = () => new Promise(() => {});
+  const late = (ms, value) => () => new Promise((ok) => setTimeout(() => ok(value()), ms));
+  const doubtful = () => JSON.parse(modelReply([GOOD[1]]));
+  let google;
+  c.mock.method(globalThis, "fetch", (...a) => google(...a));
+  for (const [run, answer, decision] of [
+    [never, never, null], [never, late(2000, () => new Response(modelReply(GOOD))), "eligible"], [late(7900, doubtful), never, null], [late(16000, doubtful), late(4000, () => new Response(modelReply([GOOD[1]]))), null],
+  ]) {
+    google = answer;
+    const start = Date.now(); let out;
+    setup(run).ask().then((o) => { out = o; });
+    for (let i = 0; i < 70 && !out; i++) { c.mock.timers.tick(500); for (let k = 0; k < 20; k++) await new Promise(setImmediate); }
+    assert.ok(out && Date.now() - start <= 26000, `took ${Date.now() - start} ms`);
+    if (decision) assert.equal(out.decision, decision);
+  }
+});

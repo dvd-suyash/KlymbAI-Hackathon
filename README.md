@@ -14,7 +14,7 @@ Given a question and a packet of records, it decides whether a student qualifies
 3. **Decide.** Each rule passes, fails, conflicts or is missing, including either/or rules and cutoffs per branch. A value that can't be compared counts as missing, never as a failure (`public/values.js`). One proven failure is enough for `ineligible`. Otherwise any gap or conflict gives `insufficient_info`.
 4. **Prove.** For `eligible` and `ineligible`, code tries every set of 1, then 2, up to 5 records and returns the first that still proves the verdict. If a proof needs more than 5, it returns 5 of them, the most the rules allow.
 
-If the main model (Gemma 4 26B) fails, returns a doubtful reading or takes over 8 seconds, gpt-oss-120b reads the case too. Both run on Cloudflare Workers AI. If both fail, or neither gives a clean reading, Gemini 3.1 Flash-Lite reads the case on Google's separate free allowance, with Gemini 3.5 Flash-Lite behind it. If that fails too, a simple code-only reader answers. It understands only plainly worded CGPA and backlog records.
+If the main model (Gemma 4 26B) fails, returns a doubtful reading or takes over 8 seconds, gpt-oss-120b reads the case too. Both run on Cloudflare Workers AI. If both fail, or neither gives a clean reading, Gemini 3.1 Flash-Lite reads the case on Google's separate free allowance, with Gemini 3.5 Flash-Lite behind it. If that fails too, a simple code-only reader answers. Whatever hangs, the API stops waiting after 25 seconds; the organisers allow 30. It understands only plainly worded CGPA and backlog records.
 
 A reading is saved for up to 30 days (an hour if it looked doubtful), so sending the identical question and records again uses no AI. `?fresh` skips the saved copy. The sample cases on the page never call a model.
 
@@ -37,10 +37,11 @@ A reading is saved for up to 30 days (an hour if it looked doubtful), so sending
 - Add `?trace` to see the facts, rule checks and which model read the records.
 - Invalid input returns status 400 with an `error`.
 
-## Choices where the spec is silent
+## What it cites
 
-- **Missing evidence:** cites the policy whose rule can't be checked, plus the notice that a value is pending, if there is one.
-- **Conflicting official records:** cites the policy and both records. If both values lead to the same result, the conflict doesn't block a verdict.
+This follows the rules published with the problem: the final policy plus the records that prove each requirement, one disqualifier, the gap or the conflict. The spec leaves these choices open:
+
+- **Conflicts that don't matter:** if both values lead to the same result, the conflict doesn't block a verdict.
 - **Two policies for one drive:** the later one wins if both are dated. Otherwise they conflict. A general rule and a drive rule both apply.
 - **Unequal sources:** a registrar or exam cell record outranks a department notice.
 - **Corrections:** cites the correction, not the record it replaced.
@@ -53,7 +54,7 @@ npx wrangler login
 echo 'GEMINI_API_KEY=your-key' > .dev.vars     # optional, for the Google backup; git ignores this file
 npm run dev
 npm test                                   # engine, reader checks and output contract, no AI needed
-node test/live.js http://localhost:8787    # scores the cases using the published formula; SET=hard runs the 68 hard ones
+node test/live.js http://localhost:8787    # scores the cases using the published formula; SET=hard runs the 68 hard ones, SET=official the 21 in the organisers' format
 ```
 
 ## Limits
