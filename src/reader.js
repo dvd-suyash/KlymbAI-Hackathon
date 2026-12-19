@@ -34,7 +34,6 @@ withdraws: true only when the record cancels, revokes or withdraws the records i
 removes: fields of conditions that an official policy record drops or waives, for everyone or for the target student. Give no rule for them. A waiver or exemption is kind "policy", status "correction": "X is exempted from the attendance condition" gives "removes":["attendance_percent"]. If a condition is only said to be unchanged, do not repeat it as a rule.
 rules: every requirement in the record. op is one of >=, >, <=, <, ==, !=, in, not_in ("in"/"not_in" take a list).
 - Alternatives ("7.5 CGPA or 80% in class 12"): {"any":[{"field":"cgpa","op":">=","value":7.5},{"field":"twelfth_percent","op":">=","value":80}]}
-- A condition waived for some students ("the CGPA condition is waived for rank better than 500") is another way to qualify: {"any":[{"field":"cgpa","op":">=","value":7},{"field":"rank","op":"<","value":500}]}
 - A rule only for some students ("ECE needs 7.5"): {"field":"cgpa","op":">=","value":7.5,"when":{"field":"branch","op":"in","value":["ECE"]}}
 field: short snake_case. Use cgpa, active_backlogs, branch, graduation_year, tenth_percent, twelfth_percent, attendance_percent when they fit. Rules and facts about the same thing MUST use the same field name and the same value spelling. active_backlogs counts papers NOT yet cleared, however worded: arrears, KTs, failed, pending, outstanding or still to be cleared. Only a count that includes already cleared papers is total_backlogs: a rule against any history of backlogs is total_backlogs == 0, and "had one arrear, since cleared" gives total_backlogs 1 and active_backlogs 0.
 "no active backlogs" is active_backlogs 0. Yes/no matters use true or false in both the rule and the fact: "must not be debarred" is debarred == false, and "was debarred in May" is debarred true. If a record says a value is pending, withheld, being recalculated or unknown, use value null.
@@ -61,6 +60,22 @@ function cleanRule(r, id) {
   return [{ field: String(r.field), op, value: r.value, ...when }];
 }
 
+// "7.0 and no backlogs" misread as either/or would let half the rule go, so alternatives need wording that offers them.
+const offersChoice = (source) => /\b(or|either|unless|waive\w*|exempt\w*|except|relax\w*|alternativ\w*|instead|otherwise|need only)\b/.test(source.replace(/\bor (higher|more|above|better|greater|over|later|less|fewer|below|lower|equal)\b/g, " "));
+// "7.5 for all" beside "7.0 for interns" means the second is a relaxation, not an extra demand.
+function joinRelaxations(rules) {
+  const looser = (a, b) => a.field === b.field && a.op === b.op && typeof a.value === "number" && typeof b.value === "number" && (/^>/.test(a.op) ? a.value < b.value : /^</.test(a.op) && a.value > b.value);
+  // The relaxation may also arrive as {all: [intern, 7.0]}.
+  rules = rules.map((r) => {
+    const x = r.all && !r.when && r.all.find((x) => rules.some((b) => !b.when && !b.all && looser(x, b)));
+    return x && r.all.length > 1 ? { ...x, when: r.all.filter((y) => y !== x) } : r;
+  });
+  const eased = rules.filter((r) => r.when && rules.some((b) => !b.when && looser(r, b)));
+  return rules.filter((r) => !eased.includes(r)).map((b) => {
+    const ways = b.when ? [] : eased.filter((r) => looser(r, b));
+    return ways.length ? { any: [b, ...ways.map(({ when, ...r }) => ({ all: [...arr(when), r] }))] } : b;
+  });
+}
 // Every number in a text, including "seven point five", "seven and a half" and "6 LPA" as 600000.
 const UNITS = "zero one two three four five six seven eight nine ten eleven twelve".split(" ");
 const TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
@@ -109,7 +124,11 @@ export function parse(text, documents, question = "") {
       const source = squash(strings(record).join(" "));
       if (kind === "policy") {
         const stated = (r) => [...(r.any || r.all || [r])].every((c) => (c.any || c.all ? stated(c) : backed(c.value, source)));
-        const rules = arr(d.rules).flatMap((r) => cleanRule(r, id));
+        let rules = joinRelaxations(arr(d.rules).flatMap((r) => cleanRule(r, id)));
+        if (!offersChoice(source) && rules.some((r) => r.any && !r.when && new Set(conditions(r).map((x) => x.field)).size > 1)) {
+          doubts++;
+          rules = rules.flatMap((r) => (r.any && !r.when ? r.any : [r]));
+        }
         // A number that isn't in an amendment was copied from the policy it leaves unchanged. In a policy it is a doubtful
         // reading, but dropping the rule would let everyone pass it.
         clean.rules = status === "correction" ? rules.filter(stated) : rules;
@@ -136,12 +155,12 @@ export function parse(text, documents, question = "") {
     const twin = out.find((x) => x.id === id && x.kind === kind);
     if (twin) { twin.rules?.push(...(clean.rules || [])); twin.facts?.push(...(clean.facts || [])); } else out.push(clean);
   }
-  // One correction replaces another only if it says so or is dated later. Otherwise they simply disagree.
-  for (const d of out.filter((d) => d.status === "correction" && !d.withdraws)) {
+  // A record replaces another of the same standing only if it says so or is dated later. Otherwise they simply disagree.
+  for (const d of out.filter((d) => !d.withdraws && (d.status === "correction" || (d.status === "official" && d.kind === "student")))) {
     const text = strings({ ...known.get(d.id), id: "" }).join(" ");
     d.supersedes = d.supersedes.filter((x) => {
       const o = out.find((o) => o.id === x);
-      if (o?.status !== "correction" || o.kind !== d.kind || date(d.date) > date(o.date) || mentions(text, x) || /replac|supersed|previous|earlier|erratum|revo|withdr|cancel|error|instead|amend/i.test(text)) return true;
+      if (o?.status !== d.status || o.kind !== d.kind || date(d.date) > date(o.date) || mentions(text, x) || /replac|supersed|previous|earlier|erratum|revo|withdr|cancel|error|instead|amend/i.test(text)) return true;
       doubts++;
       return false;
     });

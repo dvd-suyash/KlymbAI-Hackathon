@@ -248,3 +248,22 @@ test("a withdrawal that doesn't say what it withdraws, and a branch the model sk
   assert.equal(out({ ...policy("D4"), rules: [r("cgpa", ">=", 7, { when: r("branch", "in", ["ECE"]) })] }, asha)[1].facts[1].value, "Computer Science");
   assert.equal(out(policy("D1"), asha)[1].facts.length, 1);
 });
+test("a list of demands misread as either/or, and a relaxation misread as an extra demand", () => {
+  const both = { rules: [{ any: [r("cgpa", ">=", 7), r("active_backlogs", "==", 0)] }] };
+  assert.equal(read1("CGPA of 7.0 or higher and no active backlogs.", both)[0].rules.length, 2);
+  assert.equal(read1("CGPA of 7.0 or higher, or no active backlogs.", both)[0].rules.length, 1);
+  const eased = read1("CGPA 7.5. Interns need only 7.0.", { rules: [r("cgpa", ">=", 7.5), r("cgpa", ">=", 7, { when: r("intern", "==", true) })] })[0];
+  is([eased, D3, S("D4", { intern: true })], "eligible D1,D3,D4");
+  is([eased, D3], "insufficient_info D1");
+  const stricter = read1("CGPA 7. ECE needs 7.5.", { rules: [r("cgpa", ">=", 7), r("cgpa", ">=", 7.5, { when: r("branch", "in", ["ECE"]) })] })[0];
+  assert.equal(stricter.rules.length, 2);
+});
+test("a relaxation written as all-of, and an invented replacement", () => {
+  const eased = read1("CGPA 7.5. Interns need only 7.0.", { rules: [r("cgpa", ">=", 7.5), { all: [r("intern", "==", true), r("cgpa", ">=", 7)] }] })[0];
+  is([eased, D3, S("D4", { intern: true })], "eligible D1,D3,D4");
+  const docs = [{ id: "D2", text: "Transcript: CGPA 7.2" }, { id: "D4", text: "Grade summary: CGPA 6.8" }, { id: "D5", text: "Grade card, replaces the earlier one: CGPA 6.8" }];
+  const card = (id, value, supersedes) => ({ id, kind: "student", status: "official", supersedes, facts: [{ field: "cgpa", value, quote: `CGPA ${value}` }] });
+  const links = (...x) => parse(JSON.stringify({ docs: x }), docs)[1].supersedes;
+  assert.deepEqual(links(card("D2", 7.2, []), card("D4", 6.8, ["D2"])), []);
+  assert.deepEqual(links(card("D2", 7.2, []), card("D5", 6.8, ["D2"])), ["D2"]);
+});
