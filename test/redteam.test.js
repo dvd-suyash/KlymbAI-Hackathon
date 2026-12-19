@@ -267,3 +267,11 @@ test("a relaxation written as all-of, and an invented replacement", () => {
   assert.deepEqual(links(card("D2", 7.2, []), card("D4", 6.8, ["D2"])), []);
   assert.deepEqual(links(card("D2", 7.2, []), card("D5", 6.8, ["D2"])), ["D2"]);
 });
+test("a relaxation without any either/or wording, and branches repeated as demands", () => {
+  const quota = { rules: [r("cgpa", ">=", 7.5), { all: [r("quota", "==", true), r("cgpa", ">=", 7)] }] };
+  is([read1("CGPA 7.5. For sports quota students the cutoff is 7.0.", quota)[0], D3, S("D4", { quota: true })], "eligible D1,D3,D4");
+  const ece = r("branch", "in", ["ECE"]), cse = r("branch", "in", ["CSE"]);
+  const per = read1("ECE needs 7.5; CSE needs 7.0.", { rules: [ece, r("cgpa", ">=", 7.5, { when: ece }), cse, r("cgpa", ">=", 7, { when: cse })] })[0];
+  assert.equal(per.rules.length, 2);
+  assert.equal(read1("Open to ECE only. ECE needs 7.5.", { rules: [ece, r("cgpa", ">=", 7.5, { when: ece })] })[0].rules.length, 2);
+});

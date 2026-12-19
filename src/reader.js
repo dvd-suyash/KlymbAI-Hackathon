@@ -65,6 +65,9 @@ const offersChoice = (source) => /\b(or|either|unless|waive\w*|exempt\w*|except|
 // "7.5 for all" beside "7.0 for interns" means the second is a relaxation, not an extra demand.
 function joinRelaxations(rules) {
   const looser = (a, b) => a.field === b.field && a.op === b.op && typeof a.value === "number" && typeof b.value === "number" && (/^>/.test(a.op) ? a.value < b.value : /^</.test(a.op) && a.value > b.value);
+  // "ECE needs 7.5, CSE needs 7.0" read as also demanding both branches: those repeat the conditions and aren't demands.
+  const echoes = rules.filter((r) => !r.when && rules.some((o) => arr(o.when).some((w) => JSON.stringify(w) === JSON.stringify(r))));
+  if (echoes.length > 1) rules = rules.filter((r) => !echoes.includes(r));
   // The relaxation may also arrive as {all: [intern, 7.0]}.
   rules = rules.map((r) => {
     const x = r.all && !r.when && r.all.find((x) => rules.some((b) => !b.when && !b.all && looser(x, b)));
@@ -124,11 +127,12 @@ export function parse(text, documents, question = "") {
       const source = squash(strings(record).join(" "));
       if (kind === "policy") {
         const stated = (r) => [...(r.any || r.all || [r])].every((c) => (c.any || c.all ? stated(c) : backed(c.value, source)));
-        let rules = joinRelaxations(arr(d.rules).flatMap((r) => cleanRule(r, id)));
+        let rules = arr(d.rules).flatMap((r) => cleanRule(r, id));
         if (!offersChoice(source) && rules.some((r) => r.any && !r.when && new Set(conditions(r).map((x) => x.field)).size > 1)) {
           doubts++;
           rules = rules.flatMap((r) => (r.any && !r.when ? r.any : [r]));
         }
+        rules = joinRelaxations(rules);
         // A number that isn't in an amendment was copied from the policy it leaves unchanged. In a policy it is a doubtful
         // reading, but dropping the rule would let everyone pass it.
         clean.rules = status === "correction" ? rules.filter(stated) : rules;
