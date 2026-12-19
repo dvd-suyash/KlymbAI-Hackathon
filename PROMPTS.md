@@ -60,6 +60,14 @@ How this entry was steered, tested and revised. Built on 19 December 2026 with C
     > also, do the 4 measures you suggested earlier.
 
     I had just created a free Gemini key for this. The AI built the backup and the saved answers.
+14. **7:32 PM**
+    > https://github.com/dvd-suyash/KlymbAI-Hackathon.git use this github repo and do whatever you need then report with what is left
+
+    The AI published the code, deployed the app and tested the live URL.
+15. **About 7:35 PM**
+    > also push the prompts.md
+
+One message is left out because it contained the Gemini key.
 
 ## First round of testing
 
@@ -111,5 +119,6 @@ Prompts 12 and 13 led to this. Cloudflare's allowance was already used up, so th
 | Live cases on the rebuilt version, before its last fixes | 93.9 average over 31 cases |
 | Live cases with Cloudflare's models, before the backup was added | 27 of 27 completed cases scored 100 |
 | Live cases not yet run with Cloudflare's models | 8, because the free daily AI allowance ran out |
+| Deployed site, answered by the Gemini backup | 9 of 9 cases scored 100, including those 8 |
 
 We wrote all of these cases ourselves, so the scores don't predict the organisers' results.

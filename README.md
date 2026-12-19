@@ -4,8 +4,8 @@ An entry for **Problem 1, Context War** (Klymb Vibe Code Hackathon).
 
 Given a question and a packet of records, it decides whether a student qualifies for a campus drive and cites the fewest records that prove it. On the page you can pull out a cited record, or edit a fact, and watch the verdict change.
 
-- Live: _added at deployment_
-- Deployed commit: _added at deployment_
+- Live: https://context-war.suyashdwivedi.workers.dev
+- Deployed commit: `23f24fc` (later commits change only this README and the AI-usage log)
 
 ## How it works
 
