@@ -101,6 +101,16 @@ How this entry was steered, tested and revised. Built on 19 December 2026 with C
     > no. use the api. none have billing and all are kinda lying idle. but only use them for testing for now. [...]
 
     The AI used two more keys, for testing only. They had already run out of the same daily allowance.
+25. **11:53 PM**
+    > so we can do the full testing tomorrow also right? since the testing by judges will start day after tomorrow right?
+26. **11:57 PM**
+    > also, since we are testing, can we not just use two cloudfare accounts and both work thus doubling our limits. [...]
+
+    The AI advised against it: one account should cover judging, and a suspension would take the site down.
+27. **12:10 AM, 20 December**
+    > here is another batch of test cases i wrote myself. test against these as well. wait
+
+    Five more packets followed. The live site solved 2 of the 5 every time.
 
 Two messages are left out because they contained Gemini keys. The second, at about 11:08 PM, gave the AI a key from a separate project. It now serves the live app in place of the first key, and it allowed the full retest below.
 
@@ -190,19 +200,33 @@ Prompts 21 and 22 led to this. The AI ran the packets on the live site, three ti
 
 The full retest covered all 139 cases on both Gemini models. It found one more bug of our own: the registrar called a rumoured 6.4 false, the model rightly skipped the record, and our backup code added the 6.4 back in. That was fixed, along with a repair for operators the second model sometimes drops.
 
+## My second batch of packets
+
+Prompt 27 led to this. The AI worked out the answers first and agreed with all five of mine, then ran them on the live site, three times each, before changing anything.
+
+| What we saw | What we changed |
+|---|---|
+| A message from a "student placement coordinator" counted as the placement office's word, so a disqualifying registration went unnoticed (40, 40, 40) | Messages from student helpers, or sent to an office, are never official. Code checks the registration records itself |
+| The policy's formula for turning a CGPA into a percentage was never applied (40, 30, 40) | Code does the conversion |
+| The student's name in a list of "students with active backlogs" was missed, and the app said eligible (40, 40, 40) | Code reads lists of names |
+| The withheld result and the reversed correction scored 100 each time | Nothing |
+
+The AI then wrote 14 variants of these packets, with answers fixed first. The instructions to the model didn't change.
+
 ## Results and what is still unproven
 
 | Check | Result |
 |---|---|
-| Code tests | 79 of 79 pass |
-| All 139 cases on each Gemini model, final code replayed on the replies from the retest | 139 of 139 scored 100 on both. The fixes were made after seeing these cases, so new ones will score lower |
+| Code tests | 80 of 80 pass |
+| My second batch on the deployed site after the fixes, three runs each | All scored 100 |
+| All 158 cases on each Gemini model, final code, mostly replayed on saved replies | All scored 100, except one reply from the second model that couldn't be read. The fixes were made after seeing these cases, so new ones will score lower |
 | Live cases on the rebuilt version, before its last fixes | 93.9 average over 31 cases |
 | Live cases with Cloudflare's models, before the backup was added | 27 of 27 completed cases scored 100 |
 | Live cases not yet run with Cloudflare's models | 8, because the free daily AI allowance ran out |
 | Deployed site, first version, answered by the Gemini backup | 9 of 9 cases scored 100, including those 8 |
 | Deployed site, 21 cases in the official format, one at a time, answered by the second Gemini model | 21 of 21 scored 100 |
 | Deployed site, an earlier version, 30 of the hardest cases, answered by the second Gemini model | 99.6 average, 29 perfect, all 30 decisions right |
-| Deployed site, current version: the five packets twice each, and the 21 official-format cases, answered by the Gemini models | All scored 100; the slowest took 4.1 seconds |
+| Deployed site, the version before my second batch: the first five packets twice each, and the 21 official-format cases, answered by the Gemini models | All scored 100; the slowest took 4.1 seconds |
 | Hard cases on Cloudflare's models, which answer first | Not run yet |
 
 We wrote all of these cases ourselves, so the scores don't predict the organisers' results.

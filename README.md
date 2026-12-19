@@ -5,7 +5,7 @@ An entry for **Problem 1, Context War** (Klymb Vibe Code Hackathon).
 Given a question and a packet of records, it decides whether a student qualifies for a campus drive and cites the fewest records that prove it. On the page you can pull out a cited record, or edit a fact, and watch the verdict change.
 
 - Live: https://context-war.suyashdwivedi.workers.dev
-- Deployed commit: `004ff7e` (later commits change only this README and the AI-usage log)
+- Deployed commit: `ee96b73` (later commits change only this README and the AI-usage log)
 
 ## How it works
 
@@ -54,7 +54,7 @@ npx wrangler login
 echo 'GEMINI_API_KEY=your-key' > .dev.vars     # optional, for the Google backup; git ignores this file
 npm run dev
 npm test                                   # engine, reader checks and output contract, no AI needed
-node test/live.js http://localhost:8787    # scores the cases using the published formula; SET=hard runs the 68 hard ones, SET=official the 21 in the organisers' format, SET=tricky 15 near-miss ones
+node test/live.js http://localhost:8787    # scores the cases using the published formula; SET=hard runs the 68 hard ones, SET=official the 21 in the organisers' format, SET=tricky 34 near-miss ones
 ```
 
 ## Limits
