@@ -258,6 +258,8 @@ export async function read(env, question, documents, only) {
   if (!only && env.GEMINI_API_KEY && !sure(best)) best = [best, (await attempt(GOOGLE[0], GOOGLE_BY_MS)) || (!best && (await attempt(GOOGLE[1])))].filter(Boolean).sort((a, b) => a.docs.doubts - b.docs.doubts)[0];
   // A reading that left out a relevant record gets one more try, without the records that may have distracted it.
   if (best?.docs.missed) best = [best, await attempt(best.reader, ALL_BY_MS, relevant(question, documents))].filter(Boolean).sort((a, b) => a.docs.doubts - b.docs.doubts)[0];
+  // Still skipping one about the student? Plain code reads that record, so a conflict can't go unnoticed.
+  if (best?.docs.missed) best.docs.push(...readWithCode(question, official).filter((d) => d.kind === "student" && !best.docs.some((x) => x.id === d.id)));
   if (best) best.docs.push(...heard.map(({ id }) => ({ id, kind: "student", status: "unofficial", supersedes: [], facts: [] }))); // listed so the page can say why they don't count
   if (best) return { ...best, errors, neurons, calls };
   return { reader: "code-only", errors, neurons, calls, docs: readWithCode(question, documents) };

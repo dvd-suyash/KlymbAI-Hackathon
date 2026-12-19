@@ -78,6 +78,8 @@ function render() {
   $("question").textContent = current.question;
   $("stamp").textContent = VERDICT[now.decision];
   $("stamp").className = `stamp ${now.decision}`;
+  $("now").textContent = `Verdict: ${VERDICT[now.decision]}`;
+  $("now").className = `now ${now.decision}`;
   $("reason").textContent = reason(now);
   $("checks").replaceChildren(...now.checks.map((c) => el("li", { className: c.state }, capital(say(c.rule)), el("b", { textContent: STATE[c.state] }))));
   $("reset").hidden = !pulled.size && JSON.stringify(docs) === JSON.stringify(current.docs);

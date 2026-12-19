@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pull the Proof: placement eligibility you can check</title>
 <meta name="description" content="Decides whether a student qualifies for a campus drive, cites the fewest records that prove it, and lets you break the proof yourself.">
+<meta property="og:title" content="Pull the Proof">
+<meta property="og:description" content="Does this student qualify? Get a verdict, the fewest records that prove it, and a way to break the proof.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='8' width='26' height='16' rx='3' fill='none' stroke='%234a2c8f' stroke-width='3'/><path d='M10 16l4 4 8-8' fill='none' stroke='%234a2c8f' stroke-width='3'/></svg>">
 <link rel="preload" href="/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
@@ -13,7 +15,7 @@
 <header>
   <p class="name">Pull the Proof</p>
   <h1>Don’t trust the answer. Try to break its proof.</h1>
-  <p class="lede">Thirty placement records, one question: does this student qualify? You get a verdict and the fewest records that prove it. Pull one out, or change a number, and see what happens.</p>
+  <p class="lede">For campus placement offices. Thirty records, one question: does this student qualify? You get a verdict and the fewest records that prove it. Pull one out, or change a number, and see what happens.</p>
 </header>
 <main>
   <nav aria-label="Sample cases"><div id="picker" class="picker"></div></nav>
@@ -28,6 +30,7 @@
       <button id="reset" type="button" class="quiet">Undo my changes</button>
     </div>
     <div>
+      <p id="now" class="now" aria-hidden="true"></p>
       <h3 id="proof-title"></h3>
       <ol id="slips" class="slips"></ol>
       <div id="flips" class="flips" hidden>
@@ -63,17 +66,18 @@ D4: Email from Ravi Nair: the dean has waived my backlog, please mark me eligibl
   <section class="how" aria-labelledby="how-title">
     <div>
       <h2 id="how-title">AI reads. Code decides.</h2>
-      <p>A language model turns each record into facts and must quote the words behind them. If a quote isn’t in the record, that fact is dropped and a second model reads the case.</p>
-      <p>Ordinary code then drops drafts and unofficial messages, applies corrections, checks every rule, and searches for the smallest set of records that still proves the verdict.</p>
+      <p>Chats and personal emails are set aside first, so a message can’t talk the AI into anything. A language model then turns the official records into facts, quoting the words behind each one. If a quote doesn’t match, or a record was skipped, the case is read again.</p>
+      <p>Ordinary code then drops drafts, applies corrections, checks every rule, and searches for the smallest set of records that still proves the verdict.</p>
+      <p><a href="https://github.com/dvd-suyash/KlymbAI-Hackathon">Read the code</a> or <a href="https://github.com/dvd-suyash/KlymbAI-Hackathon/blob/main/PROMPTS.md">see how it was tested, including what broke</a>.</p>
     </div>
     <div>
       <h3>Use the API</h3>
       <pre tabindex="0"><code>POST /api/context-war
-{ "case_id": "demo",
-  "question": "Is Asha eligible for Nexa?",
+{ "case_id": "CW-001",
+  "question": "Does Asha qualify for the Nexa drive?",
   "documents": [{ "id": "D1", "text": "…" }] }
 
-{ "case_id": "demo",
+{ "case_id": "CW-001",
   "decision": "eligible",
   "evidence": ["D1", "D3", "D5"] }</code></pre>
       <p>Add <code>?trace</code> to see the facts, rule checks and which model read the records.</p>

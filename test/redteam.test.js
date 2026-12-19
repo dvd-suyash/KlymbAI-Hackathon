@@ -304,3 +304,8 @@ test("every answer arrives within 30 seconds, even when services hang", async (c
     if (decision) assert.equal(out.decision, decision);
   }
 });
+test("code fills in a student record the model keeps skipping", async () => {
+  const t = setup(async () => JSON.parse(modelReply(GOOD)));
+  const out = await t.ask({ ...ASK, documents: [...ASK.documents, { id: "D6", text: "Official grade sheet, Asha: CGPA 6.8." }, { id: "D7", text: "Placement cell notice: the Nexa drive is in Hall 2." }] });
+  assert.deepEqual([out.decision, out.evidence], ["insufficient_info", ["D1", "D3", "D6"]]);
+});

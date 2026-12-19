@@ -26,6 +26,9 @@ button:disabled { opacity: .6; cursor: wait; }
 .stamp { display: inline-block; margin-block: var(--s3) var(--s2); padding: .55rem 1rem .4rem; border: 4px double currentColor; border-radius: 6px; color: var(--stamp); font-size: clamp(1.7rem, 3vw, 2.3rem); line-height: 1; font-weight: 750; font-stretch: 78%; transform: rotate(-3deg); }
 .stamp.insufficient_info { max-width: 7.2em; }
 .stamp.ineligible { color: var(--fail); } .stamp.eligible { color: var(--pass); }
+.now { position: sticky; top: 0; z-index: 1; margin: 0 calc(-1 * clamp(1.25rem, 3vw, 2.5rem)) var(--s2); padding: .6rem clamp(1.25rem, 3vw, 2.5rem); background: var(--slip); color: var(--stamp); font-size: 1.15rem; font-weight: 700; }
+.now.ineligible { color: var(--fail); } .now.eligible { color: var(--pass); }
+a { color: var(--stamp); font-weight: 600; }
 .reason { font-size: 1.15rem; max-width: 34ch; min-height: 3.2em; }
 .checks { list-style: none; padding: 0; margin-block: var(--s2) var(--s3); }
 .checks li { display: flex; justify-content: space-between; gap: var(--s2); padding-block: .4rem; border-top: 1px solid #a9bba6; }
@@ -62,6 +65,7 @@ footer { padding-block: var(--s3); color: var(--soft); }
 @media (min-width: 60rem) {
   header { display: grid; grid-template-columns: 3fr 2fr; column-gap: var(--s4); align-items: end; }
   .name { grid-column: 1 / -1; }
+  .now { display: none; } /* the stamp sits beside the records here */
   .case { grid-template-columns: minmax(19rem, 2fr) 5fr; }
   .own, .how { grid-template-columns: 2fr 3fr; }
 }
