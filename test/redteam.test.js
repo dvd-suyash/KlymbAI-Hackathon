@@ -275,3 +275,14 @@ test("a relaxation without any either/or wording, and branches repeated as deman
   assert.equal(per.rules.length, 2);
   assert.equal(read1("Open to ECE only. ECE needs 7.5.", { rules: [ece, r("cgpa", ">=", 7.5, { when: ece })] })[0].rules.length, 2);
 });
+test("a count answers a yes/no rule", () => {
+  assert.equal(fact(r("published_paper", "==", true), 1), "eligible");
+  assert.equal(fact(r("published_paper", "==", true), 0), "ineligible");
+  assert.equal(fact(r("published_paper", "==", true), "unclear"), "insufficient_info");
+});
+test("separate demands for separate branches are alternatives", () => {
+  const per = (b, n) => ({ all: [r("branch", "in", b), r("cgpa", ">=", n)] });
+  const p = read1("ECE needs 7.5; CSE and IT need 7.0.", { rules: [per(["ECE"], 7.5), per(["CSE", "IT"], 7)] })[0];
+  is([p, D3, S("D4", { branch: "Computer Science" })], "eligible D1,D3,D4");
+  is([p, D3, S("D4", { branch: "Electronics" })], "ineligible D1,D3,D4");
+});

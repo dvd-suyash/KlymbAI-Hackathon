@@ -68,6 +68,10 @@ function joinRelaxations(rules) {
   // "ECE needs 7.5, CSE needs 7.0" read as also demanding both branches: those repeat the conditions and aren't demands.
   const echoes = rules.filter((r) => !r.when && rules.some((o) => arr(o.when).some((w) => JSON.stringify(w) === JSON.stringify(r))));
   if (echoes.length > 1) rules = rules.filter((r) => !echoes.includes(r));
+  // {all: [ECE, 7.5]} beside {all: [CSE, 7.0]}: nobody is in both branches, so these are alternatives.
+  const named = (r) => (r.all && !r.when ? arr(r.all.find((x) => x.field === "branch" && (x.op === "in" || x.op === "=="))?.value) : []);
+  const perBranch = rules.filter((r) => named(r).length), all = perBranch.flatMap(named);
+  if (perBranch.length > 1 && new Set(all).size === all.length) rules = [...rules.filter((r) => !perBranch.includes(r)), { any: perBranch }];
   // The relaxation may also arrive as {all: [intern, 7.0]}.
   rules = rules.map((r) => {
     const x = r.all && !r.when && r.all.find((x) => rules.some((b) => !b.when && !b.all && looser(x, b)));

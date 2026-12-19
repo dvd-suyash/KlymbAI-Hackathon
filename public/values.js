@@ -16,7 +16,8 @@ export function date(v) {
   const t = Date.parse(/^\d{4}-\d\d-\d\d$/.test(s) ? s : `${s} UTC`);
   return isNaN(t) ? null : t;
 }
-const truth = (v) => (/^(true|yes|y)$/i.test(v) ? true : /^(false|no|n)$/i.test(v) ? false : null);
+// A count answers a yes/no rule: one published paper means yes, 0 means no.
+const truth = (v) => (/^\d+$/.test(v) ? Number(v) > 0 : /^(true|yes|y)$/i.test(v) ? true : /^(false|no|n)$/i.test(v) ? false : null);
 
 const BRANCHES = [
   ["aiml", /^(ai|ai ?ml|artificial intelligence.*|machine learning)$/], ["ds", /^(ds|data science)$/],
