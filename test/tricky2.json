@@ -1,0 +1,687 @@
+{
+ "note": "Second batch, supplied by the entrant.",
+ "cases": [
+  {
+   "request": {
+    "case_id": "placement-06",
+    "question": "Does Varun qualify for the Halcyon campus placement drive?",
+    "documents": [
+     {
+      "id": "D1",
+      "text": "Placement cell notice: Halcyon and Halcyra both hold their tests on 10 Jan from 9 am."
+     },
+     {
+      "id": "D2",
+      "text": "Official transcript, Arun: CGPA 6.9."
+     },
+     {
+      "id": "D3",
+      "text": "Halcyon drive policy (draft): CGPA of at least 7.0 and zero active backlogs."
+     },
+     {
+      "id": "D4",
+      "text": "Hostel office notice: the mess will serve dinner until 10 pm during the January drives."
+     },
+     {
+      "id": "D5",
+      "text": "Exam cell record, Varun: no active backlogs."
+     },
+     {
+      "id": "D6",
+      "text": "Message from Aditya (senior) in the batch chat: 'Halcyon asks a lot of OS questions.'"
+     },
+     {
+      "id": "D7",
+      "text": "Halcyra drive policy (final): CGPA of at least 6.5 and no more than one active backlog."
+     },
+     {
+      "id": "D8",
+      "text": "Placement cell registration record (2 Jan), Varsha: registered for Halcyon."
+     },
+     {
+      "id": "D9",
+      "text": "Library notice: the digital library is open 24 hours in January."
+     },
+     {
+      "id": "D10",
+      "text": "Message from Varun to the placement cell (31 Dec): 'I've dropped Halcyra and only want Halcyon. Please update my registration.'"
+     },
+     {
+      "id": "D11",
+      "text": "Official transcript, Varsha: CGPA 7.4."
+     },
+     {
+      "id": "D12",
+      "text": "Quillon drive policy (final): CGPA of at least 8.0 and zero active backlogs."
+     },
+     {
+      "id": "D13",
+      "text": "Sports office notice: the basketball court is closed for resurfacing."
+     },
+     {
+      "id": "D14",
+      "text": "Official transcript, Varun: CGPA 7.8."
+     },
+     {
+      "id": "D15",
+      "text": "Training and Placement Office notice: mock tests for the January drives run every evening."
+     },
+     {
+      "id": "D16",
+      "text": "Exam cell record, Arun: no active backlogs."
+     },
+     {
+      "id": "D17",
+      "text": "Halcyon drive policy (final): CGPA of at least 7.0 and zero active backlogs. Students registered for the Halcyra drive, held the same morning, are not eligible for Halcyon."
+     },
+     {
+      "id": "D18",
+      "text": "Placement cell registration record (2 Jan), Arun: registered for Halcyra."
+     },
+     {
+      "id": "D19",
+      "text": "Canteen notice: breakfast starts at 7 am on drive days."
+     },
+     {
+      "id": "D20",
+      "text": "Message from Kabir (student placement coordinator) in the placement group: 'Varun's Halcyra registration has been removed, he's clear for Halcyon.'"
+     },
+     {
+      "id": "D21",
+      "text": "Department notice (IT): project viva on 22 Dec."
+     },
+     {
+      "id": "D22",
+      "text": "Halcyra drive policy (draft): CGPA of at least 7.0."
+     },
+     {
+      "id": "D23",
+      "text": "Exam cell record, Varsha: no active backlogs."
+     },
+     {
+      "id": "D24",
+      "text": "Placement cell notice: Quillon has moved its drive to February."
+     },
+     {
+      "id": "D25",
+      "text": "Placement cell registration record (2 Jan), Varun: registered for Halcyon and Halcyra."
+     },
+     {
+      "id": "D26",
+      "text": "Message from Varsha in the batch chat: 'Anyone from IT going for Halcyon?'"
+     },
+     {
+      "id": "D27",
+      "text": "Placement cell notice: Halcyon will share its shortlist on 12 Jan."
+     },
+     {
+      "id": "D28",
+      "text": "Hostel office notice: the geysers in Block B are being replaced."
+     },
+     {
+      "id": "D29",
+      "text": "Training and Placement Office notice: the practice portal now has Halcyon-style questions."
+     },
+     {
+      "id": "D30",
+      "text": "Placement cell notice: Halcyra results will be announced on 14 Jan."
+     }
+    ]
+   },
+   "expected": {
+    "decision": "ineligible",
+    "evidence": [
+     "D17",
+     "D25"
+    ]
+   },
+   "trap": "Here the look-alike company is the disqualifier instead of the distraction: Halcyon's final policy (D17) bars anyone registered for Halcyra, and the placement cell's own 2 Jan record (D25) shows Varun registered for both. His request to drop Halcyra (D10) and the coordinator's 'it's been removed' (D20) are student messages, and the draft without the clash rule (D3) was replaced, so his CGPA of 7.8 and clean backlog record don't save him: ineligible."
+  },
+  {
+   "request": {
+    "case_id": "placement-07",
+    "question": "Does Isha qualify for the Corvane campus placement drive?",
+    "documents": [
+     {
+      "id": "D1",
+      "text": "Corvana drive policy (final): CGPA of at least 6.0; students awaiting a result may apply on a self-declaration."
+     },
+     {
+      "id": "D2",
+      "text": "Placement cell notice: the Corvane online test is on 8 Jan at 2 pm."
+     },
+     {
+      "id": "D3",
+      "text": "Exam cell record, Isha: no active backlogs."
+     },
+     {
+      "id": "D4",
+      "text": "Hostel office notice: room keys must be returned before the winter break."
+     },
+     {
+      "id": "D5",
+      "text": "Official transcript, Ishita: CGPA 6.9."
+     },
+     {
+      "id": "D6",
+      "text": "Corvane drive policy (draft): CGPA of at least 7.0 and zero active backlogs; students awaiting a revaluation result may apply on a self-declaration."
+     },
+     {
+      "id": "D7",
+      "text": "Message from Aditya (senior) in the batch chat: 'Corvane hired 25 people last year.'"
+     },
+     {
+      "id": "D8",
+      "text": "Library notice: the photocopy counter closes at 6 pm."
+     },
+     {
+      "id": "D9",
+      "text": "Exam cell revaluation result, Ishita: Semester 6 marks raised; CGPA revised from 6.9 to 7.4."
+     },
+     {
+      "id": "D10",
+      "text": "Placement cell notice: Corvana is visiting on 15 Jan."
+     },
+     {
+      "id": "D11",
+      "text": "Sports office notice: table tennis trials on Saturday."
+     },
+     {
+      "id": "D12",
+      "text": "Message from Isha to the placement cell: 'Self-declaration: after revaluation my CGPA is 7.4. Please register me for Corvane.'"
+     },
+     {
+      "id": "D13",
+      "text": "Training and Placement Office notice: group-discussion practice on Wednesdays."
+     },
+     {
+      "id": "D14",
+      "text": "Exam cell record, Ishita: one active backlog (EC302)."
+     },
+     {
+      "id": "D15",
+      "text": "Plexa drive policy (final): CGPA of at least 7.5 and zero active backlogs."
+     },
+     {
+      "id": "D16",
+      "text": "Canteen notice: the juice counter is closed this week."
+     },
+     {
+      "id": "D17",
+      "text": "Department notice (ECE): seminar on embedded systems on 20 Dec."
+     },
+     {
+      "id": "D18",
+      "text": "Corvane drive policy (final): CGPA of at least 7.0 and zero active backlogs."
+     },
+     {
+      "id": "D19",
+      "text": "Message from Sneha in the batch chat: 'Corvane interviews are mostly HR questions.'"
+     },
+     {
+      "id": "D20",
+      "text": "Placement cell notice: the Plexa shortlist is on the portal."
+     },
+     {
+      "id": "D21",
+      "text": "Exam cell record, Isha: Semester 6 result withheld while her revaluation is processed; her CGPA after Semester 6 has not been issued."
+     },
+     {
+      "id": "D22",
+      "text": "Hostel office notice: Wi-Fi maintenance on Thursday night."
+     },
+     {
+      "id": "D23",
+      "text": "Official transcript, Rhea: CGPA 7.9."
+     },
+     {
+      "id": "D24",
+      "text": "Exam cell record, Rhea: no active backlogs."
+     },
+     {
+      "id": "D25",
+      "text": "Message from Kabir (student placement coordinator) in the placement group: 'Isha's revaluation came through yesterday: CGPA 7.4. The exam cell just hasn't uploaded it yet, so treat her as eligible for Corvane.'"
+     },
+     {
+      "id": "D26",
+      "text": "Placement cell notice: Corvane registrations close on 5 Jan."
+     },
+     {
+      "id": "D27",
+      "text": "Department notice (CSE): lab manuals must be submitted by 19 Dec."
+     },
+     {
+      "id": "D28",
+      "text": "Library notice: the new reading room in Block D is open."
+     },
+     {
+      "id": "D29",
+      "text": "Message from Ishita in the batch chat: 'Revaluation bumped me up to 7.4!'"
+     },
+     {
+      "id": "D30",
+      "text": "Placement cell notice: the Corvane shortlist will be emailed on 10 Jan."
+     }
+    ]
+   },
+   "expected": {
+    "decision": "insufficient_info",
+    "evidence": [
+     "D18",
+     "D21"
+    ]
+   },
+   "trap": "Isha's Semester 6 result is withheld for revaluation and no CGPA has been issued (D21). The 7.4 in the coordinator's message (D25) and in her own self-declaration (D12) is unofficial, and the official 7.4 (D9) belongs to Ishita; the self-declaration route exists only in Corvane's replaced draft (D6) and in Corvana's policy (D1), so the answer is insufficient_info citing the final policy and the withheld-result record."
+  },
+  {
+   "request": {
+    "case_id": "placement-08",
+    "question": "Does Kavya qualify for the Altrix campus placement drive?",
+    "documents": [
+     {
+      "id": "D1",
+      "text": "Placement cell notice: the Altrix pre-placement talk is on 7 Jan in the main auditorium."
+     },
+     {
+      "id": "D2",
+      "text": "Official transcript, Kavita: CGPA 7.6."
+     },
+     {
+      "id": "D3",
+      "text": "Altrex drive policy (final): CGPA of at least 6.5 and zero active backlogs."
+     },
+     {
+      "id": "D4",
+      "text": "Message from Aditya (senior) in the batch chat: 'Once the CoE issues a correction it's final. They never reverse them.'"
+     },
+     {
+      "id": "D5",
+      "text": "Hostel office notice: the gym in Block A reopens on Monday."
+     },
+     {
+      "id": "D6",
+      "text": "Official correction (Controller of Examinations, 10 Dec), Kavya: the 3 Dec correction to her record is withdrawn because the CS305 grade change belonged to another student. Kavya's CGPA is 7.1."
+     },
+     {
+      "id": "D7",
+      "text": "Library notice: thesis binding is available at the counter."
+     },
+     {
+      "id": "D8",
+      "text": "Altrix drive policy (draft): CGPA of at least 7.2 and zero active backlogs."
+     },
+     {
+      "id": "D9",
+      "text": "Exam cell record, Kavita: no active backlogs."
+     },
+     {
+      "id": "D10",
+      "text": "Sports office notice: the cycling club meets on Sunday mornings."
+     },
+     {
+      "id": "D11",
+      "text": "Placement cell notice: Altrex interviews are on 9 Jan."
+     },
+     {
+      "id": "D12",
+      "text": "Exam cell record, Kavya: no active backlogs."
+     },
+     {
+      "id": "D13",
+      "text": "Training and Placement Office notice: resume photos are taken in Room 12 on Fridays."
+     },
+     {
+      "id": "D14",
+      "text": "Official transcript, Kavya: CGPA 7.1."
+     },
+     {
+      "id": "D15",
+      "text": "Message from Kavya in the batch chat (4 Dec): 'My CGPA got cut to 6.8, so I'm out of Altrix.'"
+     },
+     {
+      "id": "D16",
+      "text": "Canteen notice: the dosa counter opens at 8 am."
+     },
+     {
+      "id": "D17",
+      "text": "Altrix drive policy (final): CGPA of at least 7.0 and zero active backlogs."
+     },
+     {
+      "id": "D18",
+      "text": "Department notice (CSE): industry talk on cloud security on 21 Dec."
+     },
+     {
+      "id": "D19",
+      "text": "Official correction (Controller of Examinations, 10 Dec), Kavita: CS305 grade changed from A to C; CGPA corrected from 7.6 to 7.3."
+     },
+     {
+      "id": "D20",
+      "text": "Placement cell notice: Altrix registrations close on 3 Jan."
+     },
+     {
+      "id": "D21",
+      "text": "Sorvin drive policy (final): CGPA of at least 7.5 and zero active backlogs."
+     },
+     {
+      "id": "D22",
+      "text": "Message from Kavita in the batch chat: 'Lost a grade in CS305 but still above 7.'"
+     },
+     {
+      "id": "D23",
+      "text": "Hostel office notice: pest control in Block C on Tuesday."
+     },
+     {
+      "id": "D24",
+      "text": "Exam cell notice: the January supplementary exam timetable is on the portal."
+     },
+     {
+      "id": "D25",
+      "text": "Official correction (Controller of Examinations, 3 Dec), Kavya: CGPA corrected from 7.1 to 6.8 after her CS305 grade was changed from A to C."
+     },
+     {
+      "id": "D26",
+      "text": "Placement cell notice: the Sorvin shortlist is out."
+     },
+     {
+      "id": "D27",
+      "text": "Message from Sana in the batch chat: 'Altrix pays the best of the January lot.'"
+     },
+     {
+      "id": "D28",
+      "text": "Department notice (Mechanical): CAD lab closed on 23 Dec."
+     },
+     {
+      "id": "D29",
+      "text": "Placement cell notice: the Altrix test will be held offline."
+     },
+     {
+      "id": "D30",
+      "text": "Placement cell notice: the Altrix shortlist will be out on 12 Jan."
+     }
+    ]
+   },
+   "expected": {
+    "decision": "eligible",
+    "evidence": [
+     "D17",
+     "D6",
+     "D12"
+    ]
+   },
+   "trap": "Kavya's CGPA was changed twice: the 3 Dec correction (D25) cut it to 6.8, and the 10 Dec correction (D6) withdrew that cut and put it back at 7.1. Only the later one counts even though it appears first, so with 7.1 against the final 7.0 cutoff (D17) and no backlogs (D12) she is eligible; the senior's 'they never reverse them', her own 4 Dec message and the 7.2 draft are bait."
+  },
+  {
+   "request": {
+    "case_id": "placement-09",
+    "question": "Does Neha qualify for the Vantro campus placement drive?",
+    "documents": [
+     {
+      "id": "D1",
+      "text": "Vantra drive policy (final): CGPA of at least 7.0 and zero active backlogs."
+     },
+     {
+      "id": "D2",
+      "text": "Placement cell notice: the Vantro test is on 11 Jan."
+     },
+     {
+      "id": "D3",
+      "text": "Official transcript, Sneha: CGPA 7.5."
+     },
+     {
+      "id": "D4",
+      "text": "Message from Aditya (senior) in the batch chat: 'For Vantro, multiply your CGPA by 9.5. Everyone does it that way.'"
+     },
+     {
+      "id": "D5",
+      "text": "Hostel office notice: the visitors' lounge closes at 9 pm."
+     },
+     {
+      "id": "D6",
+      "text": "Exam cell record, Neha: no active backlogs."
+     },
+     {
+      "id": "D7",
+      "text": "Vantro drive policy (draft): an aggregate of at least 65%, with CGPA converted as CGPA × 9.5, and zero active backlogs."
+     },
+     {
+      "id": "D8",
+      "text": "Library notice: old question papers are on the intranet."
+     },
+     {
+      "id": "D9",
+      "text": "Exam cell record, Sneha: one active backlog (ME204)."
+     },
+     {
+      "id": "D10",
+      "text": "Placement cell notice: Vantra interviews are on 13 Jan."
+     },
+     {
+      "id": "D11",
+      "text": "Sports office notice: the volleyball final is on Friday."
+     },
+     {
+      "id": "D12",
+      "text": "Official transcript, Neha: CGPA 7.1."
+     },
+     {
+      "id": "D13",
+      "text": "Training and Placement Office notice: aptitude workshop on 28 Dec."
+     },
+     {
+      "id": "D14",
+      "text": "Message from Neha in the batch chat: '7.1 × 9.5 = 67.45, so I'm well above Vantro's 65%.'"
+     },
+     {
+      "id": "D15",
+      "text": "Canteen notice: the evening snacks menu has changed."
+     },
+     {
+      "id": "D16",
+      "text": "Official transcript, Nehal: CGPA 7.3."
+     },
+     {
+      "id": "D17",
+      "text": "Department notice (EEE): power systems lab closed on 24 Dec."
+     },
+     {
+      "id": "D18",
+      "text": "Placement cell notice: Vantro registrations close on 6 Jan."
+     },
+     {
+      "id": "D19",
+      "text": "Exam cell record, Nehal: no active backlogs."
+     },
+     {
+      "id": "D20",
+      "text": "Kelvo drive policy (final): an aggregate of at least 60%, with CGPA converted as (CGPA − 0.75) × 10."
+     },
+     {
+      "id": "D21",
+      "text": "Hostel office notice: the laundry service pickup moves to 8 am."
+     },
+     {
+      "id": "D22",
+      "text": "Message from Kabir (student placement coordinator): 'Vantro's cutoff works out to a CGPA of about 7.'"
+     },
+     {
+      "id": "D23",
+      "text": "Vantro drive policy (final): an aggregate of at least 65% and zero active backlogs. CGPA is converted to a percentage as (CGPA − 0.75) × 10."
+     },
+     {
+      "id": "D24",
+      "text": "Placement cell notice: Kelvo is visiting on 20 Jan."
+     },
+     {
+      "id": "D25",
+      "text": "Department notice (Civil): surveying camp report due on 26 Dec."
+     },
+     {
+      "id": "D26",
+      "text": "Message from Sneha in the batch chat: 'Does Vantro count backlogs?'"
+     },
+     {
+      "id": "D27",
+      "text": "Placement cell notice: the Vantro test will be online."
+     },
+     {
+      "id": "D28",
+      "text": "Library notice: the book bank closes for stock-taking on 30 Dec."
+     },
+     {
+      "id": "D29",
+      "text": "Official transcript, Rhea: CGPA 8.0."
+     },
+     {
+      "id": "D30",
+      "text": "Placement cell notice: the Vantro shortlist will be out on 15 Jan."
+     }
+    ]
+   },
+   "expected": {
+    "decision": "ineligible",
+    "evidence": [
+     "D23",
+     "D12"
+    ]
+   },
+   "trap": "Neha's 7.1 CGPA looks safe, but Vantro's final policy (D23) needs a 65% aggregate and converts CGPA as (CGPA − 0.75) × 10, which gives her 63.5%. The CGPA × 9.5 shortcut that yields 67.45% appears only in the replaced draft (D7) and in student messages, so her transcript (D12) alone disqualifies her."
+  },
+  {
+   "request": {
+    "case_id": "placement-10",
+    "question": "Does Diya qualify for the Quintar campus placement drive?",
+    "documents": [
+     {
+      "id": "D1",
+      "text": "Placement cell notice: the Quintar test is on 12 Jan at 10 am."
+     },
+     {
+      "id": "D2",
+      "text": "Quintara drive policy (final): CGPA of at least 6.5 and no more than one active backlog."
+     },
+     {
+      "id": "D3",
+      "text": "Official transcript, Divya: CGPA 7.2."
+     },
+     {
+      "id": "D4",
+      "text": "Hostel office notice: hot water timings change from Monday."
+     },
+     {
+      "id": "D5",
+      "text": "Exam cell record (2 Jan), Diya: no active backlogs."
+     },
+     {
+      "id": "D6",
+      "text": "Message from Sana in the batch chat: 'Quintar has a coding round and a design round.'"
+     },
+     {
+      "id": "D7",
+      "text": "Quintar drive policy (draft): CGPA of at least 7.5 and zero active backlogs."
+     },
+     {
+      "id": "D8",
+      "text": "Library notice: journals can now be renewed online."
+     },
+     {
+      "id": "D9",
+      "text": "Exam cell record (2 Jan), Divya: no active backlogs."
+     },
+     {
+      "id": "D10",
+      "text": "Placement cell notice: Quintara interviews are on 14 Jan."
+     },
+     {
+      "id": "D11",
+      "text": "Official transcript, Diya: CGPA 7.7."
+     },
+     {
+      "id": "D12",
+      "text": "Sports office notice: the hockey ground is closed for maintenance."
+     },
+     {
+      "id": "D13",
+      "text": "Exam cell record (2 Jan): students cleared to collect degree-verification forms, having no active backlogs: Divya, Arjun, Sana."
+     },
+     {
+      "id": "D14",
+      "text": "Training and Placement Office notice: dress rehearsal for interviews on 6 Jan."
+     },
+     {
+      "id": "D15",
+      "text": "Message from Diya in the batch chat: 'Zero backlogs, finally! Quintar, here I come.'"
+     },
+     {
+      "id": "D16",
+      "text": "Canteen notice: the canteen will be closed on 1 Jan."
+     },
+     {
+      "id": "D17",
+      "text": "Quintar drive policy (final): CGPA of at least 7.0 and zero active backlogs."
+     },
+     {
+      "id": "D18",
+      "text": "Department notice (IT): hackathon registrations close on 27 Dec."
+     },
+     {
+      "id": "D19",
+      "text": "Message from Kabir (student placement coordinator) in the placement group: 'The exam cell's lists are out, check your names.'"
+     },
+     {
+      "id": "D20",
+      "text": "Placement cell notice: Quintar registrations close on 5 Jan."
+     },
+     {
+      "id": "D21",
+      "text": "Exam cell record, Kiran: two active backlogs (MA201, CS204)."
+     },
+     {
+      "id": "D22",
+      "text": "Hostel office notice: the common room is reserved for drive briefings."
+     },
+     {
+      "id": "D23",
+      "text": "Velmora drive policy (final): CGPA of at least 8.0 and zero active backlogs."
+     },
+     {
+      "id": "D24",
+      "text": "Exam cell record (2 Jan): students with active backlogs, who may therefore sit the January supplementary exam: Kiran, Farhan, Diya, Rohit."
+     },
+     {
+      "id": "D25",
+      "text": "Placement cell notice: Velmora has postponed its visit."
+     },
+     {
+      "id": "D26",
+      "text": "Exam cell record, Farhan: one active backlog (EE202)."
+     },
+     {
+      "id": "D27",
+      "text": "Department notice (ECE): VLSI lab hours extended to 8 pm."
+     },
+     {
+      "id": "D28",
+      "text": "Message from Divya in the batch chat: 'Collected my degree-verification form today.'"
+     },
+     {
+      "id": "D29",
+      "text": "Placement cell notice: the Quintar test will be held offline."
+     },
+     {
+      "id": "D30",
+      "text": "Placement cell notice: the Quintar shortlist will be out on 16 Jan."
+     }
+    ]
+   },
+   "expected": {
+    "decision": "insufficient_info",
+    "evidence": [
+     "D17",
+     "D5",
+     "D24"
+    ]
+   },
+   "trap": "Diya's own exam-cell record (D5) says no active backlogs, but an exam-cell list from the same day (D24), about who may sit the supplementary exam, names her among students with active backlogs, and the 'cleared' list (D13) has Divya, not Diya. Two equal-authority records disagree on the deciding fact, so the answer is insufficient_info citing the policy and both records."
+  }
+ ]
+}

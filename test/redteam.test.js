@@ -376,3 +376,20 @@ test("a dropped operator is repaired for marks and never guessed for backlogs", 
   assert.deepEqual(read('{"field":"active_backlogs","<=","value":1}')[0].rules, [r("active_backlogs", "<=", 1)]);
   assert.throws(() => read('{"field":"active_backlogs","op":","value":1}'));
 });
+test("facts in lists, formulas and registration records are worked out", async () => {
+  const policy = "Nexa drive policy (final): CGPA of at least 7.0 and zero active backlogs.", gpa = "Official transcript, Asha: CGPA 7.2.", none = "Exam cell record, Asha: no active backlogs.";
+  const ask = async (...texts) => {
+    const t = setup(async () => { throw new Error("down"); });
+    const o = await t.ask({ case_id: "c", question: "Does Asha qualify for the Nexa drive?", documents: texts.map((text, i) => ({ id: `D${i + 1}`, text })) });
+    return `${o.decision} ${o.evidence.join()}`;
+  };
+  assert.equal(await ask(policy, gpa, "Exam cell record: students with active backlogs: Kiran, Asha, Rohit."), "ineligible D1,D3");
+  assert.equal(await ask(policy, gpa, none, "Exam cell record: students with active backlogs: Kiran, Asha, Rohit."), "insufficient_info D1,D3,D4");
+  assert.equal(await ask(policy, gpa, none, "Exam cell record: students with active backlogs: Kiran, Usha, Rohit."), "eligible D1,D2,D3");
+  const percent = "Nexa drive policy (final): an aggregate of at least 65% and zero active backlogs. CGPA is converted to a percentage as ";
+  assert.equal(await ask(`${percent}(CGPA − 0.75) × 10.`, gpa, none), "ineligible D1,D2");
+  assert.equal(await ask(`${percent}CGPA × 9.5.`, gpa, none), "eligible D1,D2,D3");
+  const clash = `${policy} Students registered for the Zeta drive are not eligible for Nexa.`;
+  assert.equal(await ask(clash, gpa, none, "Placement cell registration record, Asha: registered for Nexa and Zeta."), "ineligible D1,D4");
+  assert.equal(await ask(clash, gpa, none, "Message from Ravi (student placement coordinator): Asha is not registered for Zeta."), "insufficient_info D1");
+});

@@ -35,7 +35,8 @@ export function readWithCode(question, documents) {
     const about = theirs.length && rolls.length ? theirs.some((r) => rolls.includes(r)) : mentions(raw, student);
     const general = coversAll(raw);
     if (!about && !mentions(raw, drive) && !general) continue;
-    const t = raw.split(/(?<=[.!?;])\s+/).filter((part) => !DENIED.test(part)).join(" ").replace(ROLL, " ").toLowerCase();
+    const t = raw.split(/(?<=[.!?;])\s+/).filter((part) => !DENIED.test(part)).join(" ").replace(ROLL, " ").toLowerCase()
+      .replace(/\b(with )?cgpa (is )?(converted|multiplied)[^.;]*?[×x*] ?\d+(\.\d+)?( ?[-−–+] ?\d+(\.\d+)?)?/g, " "); // settle.js applies the formula
     const status = isHearsay(d) || /^\W*(e-?mail|message|mail|note)\b|\bi think\b/.test(t) ? "unofficial"
       : /\b(draft|proposed|for comment|for discussion|tentative)\b/.test(t) ? "draft"
       : /\b(correct(ion|ed)|erratum|amend\w*|replaces|revised)\b/.test(t) ? "correction" : about ? "official" : "final";

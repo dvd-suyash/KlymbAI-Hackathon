@@ -2,6 +2,7 @@
 import { conditions } from "../public/engine.js";
 import { date } from "../public/values.js";
 import { readWithCode } from "./fallback.js";
+import { settle } from "./settle.js";
 import { aboutRules, BRANCH, coversAll, fromOffice, isHearsay, lookalike, mentions, someoneElse, noSayOnRules, otherDrive, ROLL, strings, target } from "./source.js";
 export { readWithCode };
 export const MODELS = ["@cf/google/gemma-4-26b-a4b-it", "@cf/openai/gpt-oss-120b"];
@@ -333,6 +334,7 @@ export async function read(env, question, documents, only) {
   if (best && !best.docs.some((d) => d.rules?.length)) best.docs.push(...readWithCode(question, official).filter((d) => d.rules?.length && !best.docs.some((x) => x.id === d.id)));
   if (best) best.docs.push(...heard.map(({ id }) => ({ id, kind: "student", status: "unofficial", supersedes: [], facts: [] }))); // listed so the page can say why they don't count
   best ||= { reader: "code-only", docs: readWithCode(question, documents) };
+  settle(best.docs, documents, question);
   applyLimits(best.docs, documents);
   return { ...best, errors, neurons, calls };
 }

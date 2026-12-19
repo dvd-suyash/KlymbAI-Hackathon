@@ -30,6 +30,8 @@ export const aboutRules = (text) => /gpa|backlog|arrear|\bkts?\b|eligib|criteri|
 const MAIL = /^\W*(e-?mail|message|mail|letter|note|request)\s+(from|by)\b/i;
 // A form or declaration the student filled in is the student's own claim, whoever keeps it.
 const SELF_FILLED = /\b(form|application|declaration|undertaking|profile)\b[^:]{0,40}\b(submitted|filled(?: in| out)?|filed|signed|uploaded|made) by (?!.{0,20}\b(registrar|office|cell|dean|controller)\b)/i;
+// Students who help the placement cell still speak only for themselves.
+const STUDENT = /\bstudent (placement )?(coordinator|rep\w*|volunteer)\b/i;
 const OFFICE = /\b(hr|recruit\w*|office|cell|section|branch|team|principal|warden|coordinator)\b/i;
 
 function distance(a, b) {
@@ -64,6 +66,7 @@ export function isHearsay({ id, ...fields }) {
     // The sender is named just before the first colon, or at the very start.
     const colon = text.search(/:\s/);
     const head = colon > 0 && colon < 120 ? text.slice(0, colon).split(/[.!?]\s+/).pop() : text.slice(0, 40);
-    return CHANNEL.test(head) || SELF_FILLED.test(head) || (MAIL.test(head) && !AUTHORITY.test(head) && !OFFICE.test(head)) || (!AUTHORITY.test(head) && (PERSONAL.test(head) || HEARSAY.test(text)));
+    const sender = head.replace(/\s+(to|in) (the|our)\b.*$/i, ""); // writing to an office doesn't make it the office's record
+    return CHANNEL.test(head) || SELF_FILLED.test(head) || (MAIL.test(head) && (STUDENT.test(head) || (!AUTHORITY.test(sender) && !OFFICE.test(sender)))) || (!AUTHORITY.test(head) && (PERSONAL.test(head) || HEARSAY.test(text)));
   });
 }
