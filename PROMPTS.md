@@ -102,7 +102,7 @@ How this entry was steered, tested and revised. Built on 19 December 2026 with C
 
     The AI used two more keys, for testing only. They had already run out of the same daily allowance.
 
-One message is left out because it contained the Gemini key.
+Two messages are left out because they contained Gemini keys. The second, at about 11:08 PM, gave the AI a key from a separate project. It now serves the live app in place of the first key, and it allowed the full retest below.
 
 ## First round of testing
 
@@ -188,18 +188,21 @@ Prompts 21 and 22 led to this. The AI ran the packets on the live site, three ti
 | The other two packets scored 100 each time | Nothing |
 | Ten variants written by the AI, with answers fixed first, showed more misses: a misplaced bracket lost a whole reading, and official records were labelled unofficial | Fixed in code. The instructions to the model didn't change |
 
+The full retest covered all 139 cases on both Gemini models. It found one more bug of our own: the registrar called a rumoured 6.4 false, the model rightly skipped the record, and our backup code added the 6.4 back in. That was fixed, along with a repair for operators the second model sometimes drops.
+
 ## Results and what is still unproven
 
 | Check | Result |
 |---|---|
-| Code tests | 77 of 77 pass |
-| The five packets and ten variants after the fixes, second Gemini model, final code replayed on saved replies | 13 of 13 answered cases scored 100; 2 not answered yet |
+| Code tests | 79 of 79 pass |
+| All 139 cases on each Gemini model, final code replayed on the replies from the retest | 139 of 139 scored 100 on both. The fixes were made after seeing these cases, so new ones will score lower |
 | Live cases on the rebuilt version, before its last fixes | 93.9 average over 31 cases |
 | Live cases with Cloudflare's models, before the backup was added | 27 of 27 completed cases scored 100 |
 | Live cases not yet run with Cloudflare's models | 8, because the free daily AI allowance ran out |
 | Deployed site, first version, answered by the Gemini backup | 9 of 9 cases scored 100, including those 8 |
 | Deployed site, 21 cases in the official format, one at a time, answered by the second Gemini model | 21 of 21 scored 100 |
 | Deployed site, an earlier version, 30 of the hardest cases, answered by the second Gemini model | 99.6 average, 29 perfect, all 30 decisions right |
+| Deployed site, current version: the five packets twice each, and the 21 official-format cases, answered by the Gemini models | All scored 100; the slowest took 4.1 seconds |
 | Hard cases on Cloudflare's models, which answer first | Not run yet |
 
 We wrote all of these cases ourselves, so the scores don't predict the organisers' results.
