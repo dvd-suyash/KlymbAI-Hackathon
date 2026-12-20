@@ -337,19 +337,20 @@ async function extract(env, question, documents, only, start) {
     } catch (e) { errors.push(`${model}: ${e.message}`); return null; } finally { limit.cancel(); }
   };
   const sure = (r) => r && !r.docs.doubts;
-  const [main, backup] = only ? [only] : MODELS;
+  // Gemini reads best and fastest. Cloudflare's Gemma checks (see read), so each allowance pays for one call per case.
+  const [main, backup, last] = only ? [only] : env.GEMINI_API_KEY ? [...GOOGLE, MODELS[0]] : MODELS;
+  const by = (model) => (model.startsWith("@cf/") ? CLOUDFLARE_BY_MS : GOOGLE_BY_MS);
 
-  const first = attempt(main, only ? ALL_BY_MS : CLOUDFLARE_BY_MS), slow = after(HEDGE_MS, "slow");
+  const first = attempt(main, only ? ALL_BY_MS : by(main)), slow = after(HEDGE_MS, "slow");
   let best = await (backup ? Promise.race([first, slow.done]) : first);
   slow.cancel();
   if (backup && !sure(best === "slow" ? null : best)) {
-    const second = attempt(backup, CLOUDFLARE_BY_MS);
+    const second = attempt(backup, by(backup));
     const early = best === "slow" ? await Promise.race([first, second]) : null;
     if (sure(early)) best = early;
     else best = (await Promise.all([first, second])).filter(Boolean).sort((a, b) => a.docs.doubts - b.docs.doubts)[0];
   }
-  // Google reads when both models failed, or when neither gave a reading free of doubts.
-  if (!only && env.GEMINI_API_KEY && !sure(best)) best = [best, (await attempt(GOOGLE[0], GOOGLE_BY_MS)) || (!best && (await attempt(GOOGLE[1])))].filter(Boolean).sort((a, b) => a.docs.doubts - b.docs.doubts)[0];
+  if (!best && last) best = await attempt(last);
   // Still skipping one about the student? Plain code reads that record, so a conflict can't go unnoticed.
   if (best?.docs.missed) best.docs.push(...readWithCode(question, official).filter((d) => d.kind === "student" && !best.docs.some((x) => x.id === d.id)));
   // No policy read at all? Take the plain reading of it, or the policy would go uncited.

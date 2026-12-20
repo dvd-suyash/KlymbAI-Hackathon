@@ -141,6 +141,8 @@ const ASK = { case_id: "k", question: "Is Asha eligible for Nexa?", documents: [
 // The second checker (check.js) also calls the model; tests about the first reader leave it out.
 const isCheck = (input) => /^You (check|settle)/.test(input.messages[0].content);
 const unchecked = (run) => async (model, input) => { if (isCheck(input)) throw new Error("left out"); return run(model, input); };
+// No test may reach the real Google API.
+globalThis.fetch = async () => new Response("offline", { status: 503 });
 function setup(run) {
   const store = new Map(), waiting = [];
   const env = { AI: { run }, GEMINI_API_KEY: "test", READINGS: { get: async (k) => JSON.parse(store.get(k) ?? "null"), put: async (k, v, o) => { store.set(k, v); env.ttl = o.expirationTtl; } } };
@@ -314,12 +316,13 @@ test("code fills in a student record the model keeps skipping", async () => {
   const out = await t.ask({ ...ASK, documents: [...ASK.documents, { id: "D6", text: "Official grade sheet, Asha: CGPA 6.8." }, { id: "D7", text: "Placement cell notice: the Nexa drive is in Hall 2." }] });
   assert.deepEqual([out.decision, out.evidence], ["insufficient_info", ["D1", "D3", "D6"]]);
 });
-test("a venue or library notice doesn't cost extra model calls", async () => {
-  let runs = 0;
-  const t = setup(unchecked(async () => { runs++; return JSON.parse(modelReply(GOOD)); }));
+test("a venue or library notice doesn't cost extra model calls", async (c) => {
+  let reads = 0;
+  c.mock.method(globalThis, "fetch", async (_, { body }) => { if (isCheck(JSON.parse(body)) || !JSON.parse(body).messages) return new Response("left out", { status: 500 }); reads++; return new Response(modelReply(GOOD)); });
+  const t = setup(async () => { throw new Error("left out"); });
   const more = (text) => t.ask({ ...ASK, documents: [...ASK.documents, { id: "D9", text }] });
-  for (const text of ["Placement cell notice: the Nexa drive will be held in Hall 2.", "Notice: carry your college ID to every drive.", "Library notice, Asha: one book is overdue."]) { runs = 0; assert.equal((await more(text)).decision, "eligible"); assert.equal(runs, 1, text); }
-  runs = 0; await more("Amendment for Nexa: attendance of 75% is required."); assert.ok(runs > 1);
+  for (const text of ["Placement cell notice: the Nexa drive will be held in Hall 2.", "Notice: carry your college ID to every drive.", "Library notice, Asha: one book is overdue."]) { reads = 0; assert.equal((await more(text)).decision, "eligible"); assert.equal(reads, 1, text); }
+  reads = 0; await more("Amendment for Nexa: attendance of 75% is required."); assert.ok(reads > 1);
 });
 
 // Found by the packets in test/tricky.json.
