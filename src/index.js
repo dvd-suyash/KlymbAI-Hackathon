@@ -23,7 +23,8 @@ function toRecords(v) {
     const k = ID_KEYS.find((k) => typeof d[k] === "number" || (typeof d[k] === "string" && d[k]));
     if (!k) return null;
     const { [k]: key, ...rest } = d;
-    return { key, record: { ...rest, id: String(key) } };
+    const id = String(key);
+    return { key, record: { id, ...rest, id } }; // the ID comes first, as in the tests: models read the two layouts differently
   }).filter(Boolean);
 }
 

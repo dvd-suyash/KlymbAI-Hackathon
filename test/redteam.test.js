@@ -3,6 +3,7 @@ import { checkPrompt, fromCheck } from "../src/check.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { decide } from "../public/engine.js";
+import { normalise } from "../src/index.js";
 import { parse, readWithCode, read } from "../src/reader.js";
 import app from "../src/index.js";
 import { cases, packet, score } from "./cases.js";
@@ -471,4 +472,13 @@ test("the tie-breaker can't reopen a fact that code settled", async () => {
   };
   assert.equal(await run("Not registered for the Halcyra drive"), "eligible");
   assert.equal(await run("Holds a coding certificate"), "insufficient_info"); // a gap code knows nothing about still goes to the tie-breaker
+});
+test("a ceiling on the cutoff isn't a ceiling on the student", () => {
+  const rules = (text, rule) => parse(JSON.stringify({ docs: [{ id: "D1", kind: "policy", status: "final", scope: "drive", rules: [{ field: "cgpa", op: ">=", value: 6.5 }, rule] }] }), [{ id: "D1", text }], "Does Pranav qualify for the Brenna campus placement drive?").find((d) => d.id === "D1").rules.map((r) => r.op + r.value);
+  assert.deepEqual(rules("Brenna drive policy (final): CGPA at or above a cutoff no lower than 6.5 and no higher than 7.5.", { field: "cgpa", op: "<=", value: 7.5 }), [">=6.5"]);
+  assert.deepEqual(rules("Brenna drive policy (final): CGPA at or above the 6.5 cutoff and at most 1 active backlog.", { field: "active_backlogs", op: "<=", value: 1 }), [">=6.5", "<=1"]);
+});
+test("models get each record with its ID first, whatever the request's layout", () => {
+  const first = (d) => JSON.stringify(normalise({ question: "q", documents: [d] }).documents[0]);
+  for (const d of [{ text: "a", id: "D1" }, { id: "D1", text: "a" }, { doc_id: "D1", text: "a" }]) assert.equal(first(d), '{"id":"D1","text":"a"}');
 });

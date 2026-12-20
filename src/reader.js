@@ -205,6 +205,8 @@ export function parse(text, documents, question = "") {
         // "75% attendance in Semester 7" says when attendance was measured, not which students the rule is for.
         for (const r of rules) if (/attendance|sgpa/.test(r.field || "") && arr(r.when).every((w) => /^(semester|term)$/.test(w.field))) delete r.when;
         for (const c of rules.flatMap(conditions)) c.field = gpaField(c.field, "", source);
+        // "The cutoff will be no higher than 7.5" limits the cutoff. No student fails for scoring too well.
+        if (/\bcut-?offs?\b/i.test(source)) rules = rules.filter((r) => !(/^<=?$/.test(r.op) && /cgpa|percent/.test(r.field || "")));
         // A number that isn't in an amendment was copied from the policy it leaves unchanged. In a policy it is a doubtful
         // reading, but dropping the rule would let everyone pass it.
         clean.rules = status === "correction" ? rules.filter(stated) : rules;
