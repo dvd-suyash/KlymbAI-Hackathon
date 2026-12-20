@@ -5,18 +5,22 @@ An entry for **Problem 1, Context War** (Klymb Vibe Code Hackathon).
 Given a question and a packet of records, it decides whether a student qualifies for a campus drive and cites the fewest records that prove it. On the page you can pull out a cited record, or edit a fact, and watch the verdict change.
 
 - Live: https://context-war.suyashdwivedi.workers.dev
-- Deployed commit: `ee96b73` (later commits change only this README and the AI-usage log)
+- Deployed commit: `60b3aa4` (later commits change only this README and the AI-usage log)
 
 ## How it works
 
-1. **Read.** Chats, hearsay and personal emails are set aside first, so no model ever sees them. A language model turns records into facts (`src/reader.js`). It must quote the words behind every student fact. If a quote isn't in the record, code drops that fact and asks the second model to read the case too. If it skips a record that names the student or the drive, it is asked again with only the relevant records. The model is never asked for a verdict.
-2. **Resolve.** Code drops drafts and unofficial messages, then applies corrections, replacements, withdrawals and waivers (`public/engine.js`). Chat messages and hearsay are never official, even if the model says so (`src/source.js`).
-3. **Decide.** Each rule passes, fails, conflicts or is missing, including either/or rules and cutoffs per branch. A value that can't be compared counts as missing, never as a failure (`public/values.js`). One proven failure is enough for `ineligible`. Otherwise any gap or conflict gives `insufficient_info`.
-4. **Prove.** For `eligible` and `ineligible`, code tries every set of 1, then 2, up to 5 records and returns the first that still proves the verdict. If a proof needs more than 5, it returns 5 of them, the most the rules allow.
+1. **Filter (code).** Chats, hearsay, personal emails and forms the student filled in are set aside, so no model ever sees them (`src/source.js`). So are policies for companies with a similar name. An official record saying that another spelling or a former name is the student's is followed.
+2. **Three independent looks, at the same time.**
+   - **Reader** (`src/reader.js`): Gemini 3.1 Flash-Lite turns records into facts. Code gives it a checklist of records it must cover, and it must quote the words behind every student fact.
+   - **Checker** (`src/check.js`): GLM-4.7-Flash lists every requirement in plain words and settles them one by one. It copes with rules the reader has no fields for, such as a rank or a gap year, and it comes from a different company, so it is less likely to share the reader's mistakes. Code compares the numbers.
+   - **Decision model**: Gemini Decision 2 picks a verdict and, in the same call, says for each record whether the proof needs it.
+3. **Compare (code).**
+   - If the reader and the decision model agree, the answer is ready and nobody waits for the checker.
+   - If the reader and the checker agree but the decision model objects, another model checks. The answer changes only if that model sides with the objection.
+   - If all three differ, the decision model's verdict and proof are used. If one reading passes the student, one fails them and the decision model says it is unresolved, both conflicting records are shown.
+4. **Decide and prove (code).** The engine (`public/engine.js`) applies corrections, replacements, withdrawals and waivers, then the rules. One proven failure is enough for `ineligible`; otherwise any gap or conflict gives `insufficient_info`. For `eligible` and `ineligible` it cites the records the decision model marked as needed, when that model agrees with the verdict. Otherwise the engine finds the smallest set that still proves the verdict.
 
-**A second opinion.** At the same time, an independent checker lists every requirement in the policy in plain words and settles them one by one (`src/check.js`). It copes with rules the first reader has no fields for, such as a rank, a gap year or a cutoff that depends on the drive's date. Code compares the numbers. If the two verdicts differ, a third call looks at the exact point in dispute. The result goes through the same steps 3 and 4, so the proof can still be tested on the page.
-
-If the main model (Gemma 4 26B) fails, returns a doubtful reading or takes over 8 seconds, gpt-oss-120b reads the case too. Both run on Cloudflare Workers AI. If both fail, or neither gives a clean reading, Gemini 3.1 Flash-Lite reads the case on Google's separate free allowance, with Gemini 3.5 Flash-Lite behind it. If that fails too, a simple code-only reader answers. Whatever hangs, the API stops waiting after 25 seconds; the organisers allow 30. It understands only plainly worded CGPA and backlog records.
+**When something fails.** Reader: Gemini 3.5 Flash-Lite, then Gemma 4 26B on Cloudflare. Checker: Gemma, then the Gemini models. A backup starts at once after a failure, or after 8 seconds if a model is only slow. If every model fails, a simple code-only reader answers; it understands only plainly worded CGPA and backlog records. Whatever hangs, the API stops waiting after 25 seconds; the organisers allow 30.
 
 A reading is saved for up to 30 days (an hour if it looked doubtful), so sending the identical question and records again uses no AI. `?fresh` skips the saved copy. The sample cases on the page never call a model.
 
@@ -53,17 +57,18 @@ This follows the rules published with the problem: the final policy plus the rec
 ```
 npm install
 npx wrangler login
-echo 'GEMINI_API_KEY=your-key' > .dev.vars     # optional, for the Google backup; git ignores this file
+echo 'GEMINI_API_KEY=your-key' > .dev.vars     # for the Gemini models; without it, Cloudflare's models do all the work. git ignores this file
 npm run dev
 npm test                                   # engine, reader checks and output contract, no AI needed
-node test/live.js http://localhost:8787    # scores the cases using the published formula; SET=hard runs the 68 hard ones, SET=official the 21 in the organisers' format, SET=tricky 39 near-miss ones, SET=unseen and SET=unseen2 24 with unusual rules
+node test/live.js http://localhost:8787    # scores the cases using the published formula; SET=hard runs the 68 hard ones, SET=official the 21 in the organisers' format, SET=tricky 44 near-miss ones, SET=unseen and SET=unseen2 24 with unusual rules
 ```
 
 ## Limits
 
 - The model can still misread a record. The quote check catches invented text, not every wrong interpretation.
 - The test cases were written by us, so their scores don't predict the organisers' results.
-- It runs on free daily AI allowances, Cloudflare's first and then Google's. After both run out, the code-only reader answers.
+- It runs on free AI allowances from Google and Cloudflare, with limits per minute and per day. If one runs out, the other covers for it; after both run out, the code-only reader answers.
+- Arithmetic on dates can still go wrong: one of our own cases, an age limit, was answered wrongly.
 - Google may use free-tier requests to improve its products, so send only fictional data.
 
 ## Disclosures

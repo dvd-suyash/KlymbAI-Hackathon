@@ -1,6 +1,6 @@
 # AI-usage log
 
-How this entry was steered, tested and revised. Built on 19 December 2026 with Claude Code: Claude Sonnet 5.5 for the first prompt, Claude Opus 5.5 after that. Times are IST.
+How this entry was steered, tested and revised. Built on 19 and 20 December 2026 with Claude Code: Claude Sonnet 5.5 for the first prompt, Claude Opus 5.5 after that. Times are IST.
 
 **Who did what:** I set the goals, asked the questions and set the limits quoted below. The AI wrote the code, tests and page, and found and fixed most of the bugs. It also compiled this log from our chat. Prompts are quoted as typed, typos included; `[...]` marks a cut.
 
@@ -127,7 +127,58 @@ How this entry was steered, tested and revised. Built on 19 December 2026 with C
 
     Five more packets followed, used as a mock of judging. I then slept while the AI tested.
 
-Three messages are left out: one at my choice, and two because they contained Gemini keys. The second of those, at about 11:08 PM, gave the AI a key from a separate project. It now serves the live app in place of the first key, and it allowed the full retest below.
+32. **2:56 AM**
+   > ok so can we make the checker faster somehow without compromising on the accuracy?
+
+   A backup now starts after 8 seconds.
+33. **10:11 AM**
+   > ok so should i give you 6 more gemini api keys? will that help?
+
+   The AI advised against spreading one app over several accounts, because it breaks the spirit of the limits and risks a ban during judging. It gave the same answer at 4:44 PM.
+34. **3:37 PM**
+   > ok be real with me, does our system really answer new questions and cases? are we confident about that? [...]
+
+   It said no to 90-95 on tricky new packets, and showed the first-try scores.
+35. **3:38 PM**
+   > can we use models like jev or maybe other similar ones that google has released? will that help our odds?
+
+   This brought in Google's decision model, first as a tie-breaker.
+36. **3:53 PM**
+   > ok explain the architecture of our system to me simply using a diagram and then, also explain me where in that diagram a problem exists or what part is slowing us down. [...]
+
+   From the answer I made a list of seven weak points and worked through it one at a time.
+37. **4:28 PM**
+   > for (1) can we think of a way so that the reader doesnt have to read twice and retains all important info on its own always? [...] it should not take up too much precious time of limit usage.
+
+   Code now gives the reader a checklist, and the second read is gone.
+38. **4:44 PM**
+   > ok so now this improves 2 and 3 also? and do we need cloufare now or would it be better if we just got rid of it all at once? [...]
+
+   Cloudflare stayed, but Gemini reads first and gpt-oss-120b left the main path.
+39. **4:57 PM**
+   > no i cant pay right now. how does that change things?
+
+   The design stayed on free allowances.
+40. **5:05 PM**
+   > how do we make 2 and 3 points better? websearch for cutting edge improvement in similar fields [...]
+
+   The AI found that when the reader and the decision model agree, the checker can't change the answer, so the app stopped waiting for it.
+41. **5:13 PM**
+   > now lets work on accuracy points 4-7. i think we have improved on point 4 right?
+
+   Mostly not: the reader alone was still right on only 12 of 17 cases. The work moved to how the parts check each other.
+42. **5:24 PM**
+   > do comprehensive websearch for something new and adjacent use cases such as our project [...] understand the system of maybe industry companies that are already solving these kinds of problems, then try and report with better and more streamlined and efficient accurate solutions for point 5 and 6.
+43. **About 5:26 PM**
+   > dont be shy of changing the entire architecture if need be. be extremely sharp about this and make sure you commit our current version before making big changes.
+
+   This led to the redesign below.
+44. **5:47 PM**
+   > [...] now i will give you one more batch of test cases and then after testing we deploy. ok?
+
+   Five more packets followed.
+
+Four messages are left out: two at my choice, and two because they contained Gemini keys. Short check-ins, such as "is it started?", and a few questions about allowances and Cloudflare's reset aren't listed. The second key message, at about 11:08 PM, gave the AI a key from a separate project. It now serves the live app in place of the first key, and it allowed the full retest below.
 
 ## First round of testing
 
@@ -273,11 +324,44 @@ The AI then wrote 12 more cases and ran them before any fix made for them, again
 
 On the morning of 20 December, Cloudflare refused calls for hours after its stated daily reset, although the account showed no usage that day. Gemini's free allowance had been used up by testing. Gemini Helium, a third Google model, averaged 98 on the mock with the checker, but it allows only 20 requests a day, so it isn't used.
 
+## The redesign on 20 December
+
+Prompts 35 to 44 led to this. The AI wrote every new packet below itself, with the answers fixed before any run.
+
+| What we saw | What we changed |
+|---|---|
+| Most records the reader "missed" couldn't have mattered: it chose records one way and code checked them against a different list | Code makes the list once, and the second read is gone |
+| gpt-oss-120b used about 60% of the Cloudflare units in a test and often ran out of time | Removed from the main path |
+| Google's decision model can answer many questions in one call at about the same speed | It also says which records the proof needs, with no extra request |
+| Ten harder new packets scored only 73. A policy for "Cindra Technologies" had been taken for "Cindra" | Longer and near-miss company names are filtered, for the reader too |
+| Every model was Google's, and [a study of over 350 models](https://arxiv.org/abs/2506.07962) links shared providers with shared mistakes | The checker is now GLM-4.7-Flash: 14 of 18 verdicts right, against 13 of 20 for Gemma |
+| One AI passed a student, one failed them, and the decision model called it unresolved | That pattern now means two conflicting records, and both are cited |
+
+| First try on new packets | Average | Right verdicts |
+|---|---|---|
+| Before the redesign, 10 packets | 73.2 | 9 of 10 |
+| After it, 10 different packets | 100 | 10 of 10 |
+| 8 more, with Gemini 3.1 switched off to test the backups | 87.5 | 7 of 8 |
+
+## My fourth batch
+
+The first try scored 69.6, with 3 of 5 verdicts right; the design before this one scored the same. Both misses were bugs in our filter, not in the models.
+
+| What we saw | What we changed |
+|---|---|
+| A student's registration form carried a fake "exam cell update" and an order to answer "eligible", and the app obeyed | Forms are recognised from their opening words, and text addressed to automated checkers is never official |
+| The transcript was printed as "Aarti", and the registrar's record saying that this is Arti was ignored | Official records can tie another spelling or a former name to the student; messages can't |
+
+After the fixes, both packets and four new variations scored 100 on the first run.
+
 ## Results and what is still unproven
+
+The first two rows and the last three are for the version now deployed. The others are earlier versions, kept for the record.
 
 | Check | Result |
 |---|---|
-| Code tests | 87 of 87 pass |
+| Code tests | 103 of 103 pass |
+| Deployed site, final version, 9 packets: my fourth batch after its fixes, and four of the AI's | All scored 100; typically 2.1 seconds, slowest 3.6 |
 | My second batch on the deployed site after the fixes, three runs each | All scored 100 |
 | All 158 cases on each Gemini model, final code, mostly replayed on saved replies | All scored 100, except one reply from the second model that couldn't be read. The fixes were made after seeing these cases, so new ones will score lower |
 | Live cases on the rebuilt version, before its last fixes | 93.9 average over 31 cases |
@@ -287,6 +371,8 @@ On the morning of 20 December, Cloudflare refused calls for hours after its stat
 | Deployed site, 21 cases in the official format, one at a time, answered by the second Gemini model | 21 of 21 scored 100 |
 | Deployed site, an earlier version, 30 of the hardest cases, answered by the second Gemini model | 99.6 average, 29 perfect, all 30 decisions right |
 | Deployed site, the version before my second batch: the first five packets twice each, and the 21 official-format cases, answered by the Gemini models | All scored 100; the slowest took 4.1 seconds |
-| Hard cases on Cloudflare's models, which answer first | Not run yet |
+| 43 saved cases, replayed with Gemini 3.1 and Cloudflare mostly unavailable | 98.4 average, 42 verdicts right |
+| An age limit that needs a date of birth | Answered wrongly, not fixed |
+| Many requests arriving within one minute | Not tested on the final version |
 
 We wrote all of these cases ourselves, so the scores don't predict the organisers' results.
