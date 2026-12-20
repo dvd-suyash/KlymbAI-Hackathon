@@ -322,7 +322,8 @@ async function verdict(env, question, documents) {
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const { answers } = await res.json();
-  const needed = [...keys].map(([key, id]) => [id, answers[key]?.noul ?? 0]).filter(([, n]) => n >= 0.7).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id]) => id);
+  const needed = [...keys].map(([key, id]) => [id, answers[key]?.noul ?? 0]).filter(([, n]) => n >= (answers.verdict.choice === "eligible" ? 0.6 : 0.7)) // every requirement needs its proof, so the bar is a little lower
+    .sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id]) => id);
   // It can't tell which records show a gap or a conflict; the engine can.
   return { choice: answers.verdict.choice, proof: answers.verdict.choice !== "insufficient_info" && needed.length > 1 ? needed : null };
 }

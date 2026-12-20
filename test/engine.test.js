@@ -64,3 +64,5 @@ test("code-only reader handles the demo", () => {
     { id: "D3", text: "Registrar: Asha has a 7.2 CGPA." }, { id: "D5", text: "Exam cell: Asha has no active backlogs." }]);
   assert.deepEqual(run(docs), ["eligible", "D1,D3,D5"]);
 });
+test("two policies that disagree are cited without the student's record", () =>
+  assert.deepEqual(run([P("D1", [cg(7.5)], { status: "correction" }), P("D2", [cg(6.5)], { status: "correction" }), S("D3", { cgpa: 7.2 })]), ["insufficient_info", "D1,D2"]));

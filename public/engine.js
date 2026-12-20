@@ -131,7 +131,7 @@ export function decide(docs, allIds = docs.map((d) => d.id)) {
       .sort((a, b) => a.length - b.length)[0];
   } else {
     const c = checks.find((c) => c.state === "clash") || checks.find((c) => c.state === "conflict") || checks.find((c) => c.state === "missing");
-    if (c?.state === "clash") evidence = [c.doc, c.clash, ...records(c.rule).slice(0, 1)];
+    if (c?.state === "clash") evidence = [c.doc, c.clash]; // the two policies are the conflict; the student's record isn't
     else if (c) evidence = [c.doc, ...c.docs];
     // No policy in force: cite the withdrawal, or the closest thing to a policy, since one ID is required.
     else evidence = [world.notices[0] ?? docs.find((d) => d.kind === "policy")?.id ?? docs[0]?.id ?? allIds[0]];

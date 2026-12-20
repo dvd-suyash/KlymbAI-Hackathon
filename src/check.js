@@ -54,7 +54,23 @@ function relevant(question, documents) {
   });
 }
 export const shown = (question, documents) => relevant(question, documents);
-const packet = (question, documents) => `QUESTION: ${question}\n\nRECORDS (one JSON object per line):\n${relevant(question, documents).map((d) => JSON.stringify(d)).join("\n")}`;
+// Models get ages wrong by a year, so code works them out for every date a record about age mentions.
+const DATE = /\b\d{1,2}(?:st|nd|rd|th)? (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*,? (?:19|20)\d\d\b/gi;
+const day = (s) => new Date(`${s.replace(/(\d)(st|nd|rd|th)\b/i, "$1").replace(",", "")} UTC`);
+export function ages(documents) {
+  const texts = documents.map(words), dates = (t) => t.match(DATE) || [];
+  const births = new Set(texts.flatMap((t) => [...t.matchAll(/\b(?:born(?: on)?|date of birth|DOB)\b[^.\d]{0,12}/gi)].flatMap((m) => dates(t.slice(m.index + m[0].length)).slice(0, 1).filter((d) => t.slice(m.index + m[0].length).startsWith(d)))));
+  const on = new Set(texts.filter((t) => /\b(age|aged|years? old|older|younger|under|over|completed \d+ years)\b/i.test(t)).flatMap(dates).filter((d) => !births.has(d)));
+  return [...births].flatMap((b) => [...on].map((o) => {
+    const [x, y] = [day(b), day(o)];
+    const age = y.getUTCFullYear() - x.getUTCFullYear() - (y.getUTCMonth() < x.getUTCMonth() || (y.getUTCMonth() === x.getUTCMonth() && y.getUTCDate() < x.getUTCDate()) ? 1 : 0);
+    return age >= 14 && age < 80 ? `On ${o}, someone born on ${b} is ${age} years old.` : null;
+  })).filter(Boolean);
+}
+const packet = (question, documents) => {
+  const records = relevant(question, documents), known = ages(records);
+  return `QUESTION: ${question}\n\nRECORDS (one JSON object per line):\n${records.map((d) => JSON.stringify(d)).join("\n")}${known.length ? `\n\nWORKED OUT BY CODE: ${known.join(" ")}` : ""}`;
+};
 
 export const checkPrompt = (question, documents) => [CHECK, packet(question, documents)];
 // A later order says "from Civil to ECE" or "29 Dec, not 6 Jan": the record that only states the old value proves nothing any more.

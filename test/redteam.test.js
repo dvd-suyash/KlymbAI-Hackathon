@@ -1,6 +1,6 @@
 import { aliases, isHearsay, lookalike, otherProgramme } from "../src/source.js";
 // Every case here broke an earlier version. Found by a red-team agent, then reproduced.
-import { checkPrompt, fromCheck } from "../src/check.js";
+import { checkPrompt, fromCheck, ages } from "../src/check.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { decide } from "../public/engine.js";
@@ -25,7 +25,7 @@ test("general and drive rules both apply", () => {
 test("amending the general policy leaves the drive's rule alone", () =>
   is([P("G", [r("cgpa", ">=", 6)], { scope: "general" }), P("D1", [r("cgpa", ">=", 7.5)]), P("G2", [r("cgpa", ">=", 6.5)], { scope: "general", status: "correction", supersedes: ["G"] }), D3], "ineligible D1,D3"));
 test("two unlinked policies for one drive are a conflict", () =>
-  is([P("A", [r("cgpa", ">=", 7)]), P("B", [r("cgpa", ">=", 7.5)]), D3], "insufficient_info A,B,D3"));
+  is([P("A", [r("cgpa", ">=", 7)]), P("B", [r("cgpa", ">=", 7.5)]), D3], "insufficient_info A,B"));
 test("a later policy for the same drive wins", () =>
   is([P("A", [r("cgpa", ">=", 7)], { date: "2026-03-01" }), P("B", [r("cgpa", ">=", 7.5)], { date: "2026-08-04" }), D3], "ineligible B,D3"));
 test("removed condition and personal waiver", () =>
@@ -589,4 +589,11 @@ test("an official record can tie another spelling or name to the student; a mess
   assert.deepEqual(as("Registrar's record: Arti changed her name from Meena Rao in 2024."), ["Meena Rao"]);
   assert.deepEqual(as("Message from Arti to the placement cell: 'Aarti is a misspelling of my name, Arti.'"), []);
   assert.deepEqual(as("Registrar's record: Arti and 'Aarti' are not the same student."), []);
+});
+test("code works out ages, and only when a record speaks of age", () => {
+  const at = (rule, born) => ages([{ id: "D1", text: rule }, { id: "D2", text: `Admissions record, Asha: date of birth ${born}.` }]);
+  assert.deepEqual(at("Final policy: under 24 on 1 January 2027.", "12 March 2003"), ["On 1 January 2027, someone born on 12 March 2003 is 23 years old."]);
+  assert.match(at("Final policy: not older than 25 on 1 Jul 2026.", "1 July 2000")[0], /is 26 years/);
+  assert.match(at("Final policy: not older than 25 on 1 Jul 2026.", "2 July 2000")[0], /is 25 years/);
+  assert.deepEqual(at("Final policy, 4 Aug 2026: CGPA of at least 7.0.", "12 March 2003"), []);
 });
