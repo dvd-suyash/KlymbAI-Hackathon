@@ -51,6 +51,7 @@ This follows the rules published with the problem: the final policy plus the rec
 - **Two policies for one drive:** the later one wins if both are dated. Otherwise they conflict. A general rule and a drive rule both apply.
 - **Unequal sources:** a registrar or exam cell record outranks a department notice.
 - **Corrections:** cites the correction, not the record it replaced.
+- **Amended policies:** when the amended clause affects the decision, cites the amendment and the policy it amends, as the organisers confirmed. A policy that replaces another in full is cited alone.
 
 ## Run it
 

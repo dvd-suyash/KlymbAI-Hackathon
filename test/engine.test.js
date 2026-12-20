@@ -26,6 +26,12 @@ test("withdrawal without a new value leaves the fact unknown", () => assert.deep
 test("unofficial correction ignored", () => assert.deepEqual(run([...base, S("D8", { cgpa: 6.8 }, { status: "unofficial" })]), ["eligible", "D1,D3,D5"]));
 test("equal-authority conflict", () => assert.deepEqual(run([...base, S("D8", { cgpa: 6.8 })]), ["insufficient_info", "D1,D3,D8"]));
 test("harmless conflict does not block", () => assert.equal(run([...base, S("D8", { cgpa: 7.9 })])[0], "eligible"));
+test("a decisive amendment is cited with the policy it amends; a full replacement or an irrelevant one isn't", () => {
+  const low = [cg(7.1)];
+  for (const supersedes of [["D1"], []]) assert.equal(run([...base, P("D9", [cg(9.9)], { status: "correction", supersedes })])[1], "D1,D3,D9");
+  assert.ok(!run([...base, P("D9", [cg(9.9)], { supersedes: ["D1"], replaces_all: true })])[1].includes("D1"));
+  assert.equal(run([...base, P("D9", low, { status: "correction", supersedes: ["D1"] })])[0], "eligible");
+});
 test("amendment changes one rule only", () => assert.deepEqual(run([...base, P("D9", [cg(7.1)], { status: "correction", supersedes: ["D1"] })]), ["eligible", "D1,D3,D5,D9"]));
 test("full replacement drops old rules", () => assert.deepEqual(run([...base, P("D9", [cg(7.1)], { supersedes: ["D1"], replaces_all: true })]), ["eligible", "D3,D9"]));
 test("one record proving two facts is preferred", () => assert.deepEqual(run([...base, S("D7", { cgpa: 7.2, active_backlogs: 0 })]), ["eligible", "D1,D7"]));

@@ -109,6 +109,16 @@ function smallest(candidates, proves) {
   return ids.slice(0, 5);
 }
 
+// The organisers' rule: when an amended clause affects the decision, cite the amendment and the policy it amends.
+// A policy that replaces another in full, or withdraws it, stands alone.
+export function withOriginal(evidence, docs) {
+  const policies = docs.filter((d) => d.kind === "policy" && d.status !== "draft" && d.status !== "unofficial");
+  const amends = (o, d) => o.id !== d.id && (list(o.supersedes).includes(d.id) || (o.status === "correction" && d.status === "final" && !list(o.supersedes).length && (o.scope || "drive") === (d.scope || "drive")));
+  const cited = policies.filter((o) => evidence.includes(o.id) && !o.replaces_all && !o.withdraws);
+  const originals = policies.filter((d) => cited.some((o) => amends(o, d))).map((d) => d.id);
+  return [...new Set([...evidence, ...originals])].slice(0, 5);
+}
+
 export function decide(docs, allIds = docs.map((d) => d.id)) {
   const world = resolve(docs), { decision, checks } = judge(world);
   const records = (rule) => [...conditions(rule), ...[rule.when || []].flat().flatMap(conditions)].flatMap((c) => (world.facts[c.field] || []).flatMap((f) => [f.doc, ...f.needs]));
@@ -126,7 +136,7 @@ export function decide(docs, allIds = docs.map((d) => d.id)) {
     // No policy in force: cite the withdrawal, or the closest thing to a policy, since one ID is required.
     else evidence = [world.notices[0] ?? docs.find((d) => d.kind === "policy")?.id ?? docs[0]?.id ?? allIds[0]];
   }
-  return { decision, checks, evidence: [...new Set(evidence)] };
+  return { decision, checks, evidence: withOriginal([...new Set(evidence)], docs) };
 }
 
 // The nearest single change to a number that gives a different verdict. Each one is checked by deciding again.

@@ -2,7 +2,7 @@
 import { conditions } from "../public/engine.js";
 import { date } from "../public/values.js";
 import { readWithCode } from "./fallback.js";
-import { decide } from "../public/engine.js";
+import { decide, withOriginal } from "../public/engine.js";
 import { checkPrompt, fromCheck, fromJudge, judgePrompt, shown, unusual } from "./check.js";
 import { settle } from "./settle.js";
 import { aboutRules, aliases, BRANCH, coversAll, fromOffice, isHearsay, longerName, lookalike, mentions, someoneElse, noSayOnRules, otherDrive, otherProgramme, ROLL, strings, target } from "./source.js";
@@ -317,7 +317,7 @@ async function verdict(env, question, documents) {
     headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
     body: JSON.stringify({ model: "gemini-decision-2", input: checkPrompt(question, documents)[1] + NEEDED, questions: { verdict: {
       type: "choice", instructions: "Going only by the final policy and official records, what is the correct decision for this student and this drive?",
-      criteria: { eligible: "Official records prove every requirement is met.", ineligible: "An official record proves at least one requirement fails.", insufficient_info: "Proof of a requirement is missing, or two official records conflict with no correction." },
+      criteria: { eligible: "Official records prove every requirement is met.", ineligible: "An official record proves at least one requirement fails. If records disagree but all of them fail it, it fails.", insufficient_info: "Proof of a requirement is missing, or two official records conflict with no correction and only one of them would meet the requirement." },
     }, ...Object.fromEntries(asks) } }),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -447,7 +447,8 @@ export async function read(env, question, documents, only) {
   const settled = Promise.all([reading, third]).then(([a, v]) => a.reader !== "code-only" && decide(a.docs, ids).decision === v?.choice && (v.proof || !unusual(a.docs, documents)));
   const by = (m) => (m.startsWith("@cf/") ? CLOUDFLARE_BY_MS : GOOGLE_BY_MS), use = (text) => fromCheck(text, documents, question);
   const checking = firstOf(models, checkPrompt(question, documents), by, use, settled);
-  const a = await reading, { choice: verdictOf = null, proof } = (await third) || {};
+  const a = await reading, { choice: verdictOf = null, ...v } = (await third) || {};
+  const proof = v.proof && withOriginal(v.proof, a.docs);
   const done = (r) => ({ ...r, proof: proof && decide(r.docs, ids).decision === verdictOf ? proof : undefined, errors: [...a.errors, ...errors], neurons: a.neurons + neurons, calls: a.calls + calls });
   if (await settled) return done(a);
   const checked = await checking;
