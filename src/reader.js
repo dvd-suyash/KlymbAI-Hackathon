@@ -5,7 +5,7 @@ import { readWithCode } from "./fallback.js";
 import { decide } from "../public/engine.js";
 import { checkPrompt, fromCheck, fromJudge, judgePrompt, shown, unusual } from "./check.js";
 import { settle } from "./settle.js";
-import { aboutRules, BRANCH, coversAll, fromOffice, isHearsay, longerName, lookalike, mentions, someoneElse, noSayOnRules, otherDrive, otherProgramme, ROLL, strings, target } from "./source.js";
+import { aboutRules, aliases, BRANCH, coversAll, fromOffice, isHearsay, longerName, lookalike, mentions, someoneElse, noSayOnRules, otherDrive, otherProgramme, ROLL, strings, target } from "./source.js";
 export { readWithCode };
 export const MODELS = ["@cf/google/gemma-4-26b-a4b-it", "@cf/openai/gpt-oss-120b"];
 const CHECKER = "@cf/zai-org/glm-4.7-flash"; // not from Google, so it is less likely to share the reader's mistakes
@@ -141,13 +141,13 @@ function backed(value, quote) {
 
 // Official records about the target, and rules for its drive or for every drive.
 function relevant(question, documents) {
-  const { rolls, student, drive } = target(question);
+  const { rolls, student, drive } = target(question), also = aliases(question, documents);
   return documents.filter((d) => {
     if (isHearsay(d) || noSayOnRules(d)) return false;
     const { id, ...fields } = d, text = strings(fields).join(" "), theirs = text.match(ROLL) || [];
     if (/\bpolicy \(draft\)|^\W*draft\b/i.test(text) || otherProgramme(text, question, documents)) return false; // can't change the answer
     if (theirs.length && rolls.length) return theirs.some((r) => rolls.includes(r));
-    return mentions(text, student) || ((mentions(text, drive) || coversAll(text)) && aboutRules(text));
+    return [student, ...also].some((n) => mentions(text, n)) || ((mentions(text, drive) || coversAll(text)) && aboutRules(text));
   });
 }
 
@@ -231,9 +231,9 @@ export function parse(text, documents, question = "") {
         clean.facts.push({ field: gpaField(String(f.field), quote, source), value, quote: String(f.quote ?? "") });
       }
     }
-    const all = strings(record).join(" "), who = target(question);
+    const all = strings(record).join(" "), who = target(question), also = aliases(question, documents);
     if (kind === "policy" && (otherDrive(all, question) || otherProgramme(all, question, documents) || (!coversAll(all) && !who.rolls.some((r) => all.includes(r)) && who.drive?.length > 4 && lookalike(all, who.drive)))) continue;
-    if (kind === "student" && !who.rolls.some((r) => all.includes(r)) && (lookalike(all, who.student) || someoneElse(all, who))) continue;
+    if (kind === "student" && !who.rolls.some((r) => all.includes(r)) && !also.some((n) => mentions(all, n)) && (lookalike(all, who.student) || someoneElse(all, who))) continue;
     // University regulations about degrees and courses aren't conditions for a drive.
     if (kind === "policy" && !ids(d.supersedes).length && !mentions(all, who.drive) && !coversAll(all) && /\bregulations?\b/i.test(all) && !/placement|recruit|drive|compan|eligib/i.test(all)) continue;
     const twin = out.find((x) => x.id === id && x.kind === kind);

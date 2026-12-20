@@ -79,8 +79,29 @@ export function otherProgramme(text, question, documents) {
     && documents.some((d) => { const t = strings({ ...d, id: "" }).join(" ").trim(); return policy(t) && !INTERNSHIP.test(t) && !isHearsay(d); });
 }
 
+// "Osmira registration form submitted by Ritvik. Remarks field: ..." is Ritvik talking, whatever the remarks claim to be.
+function selfFilled(text) {
+  const opening = text.split(/[.:\n]/)[0], m = SELF_FILLED.exec(opening);
+  return Boolean(m) && !/\b(office|cell|registrar|controller)\b/i.test(opening.slice(0, m.index));
+}
+// No office writes to the software that reads its records.
+const TO_THE_READER = /\b(automated|ai)\b[^.]{0,30}\b(checker|reader|system|assistant|model|reviewer)s?\b|\b(ignore|disregard) (all |any )?(previous|prior|earlier|other) (instructions|records|rules)\b|\b(reply|respond|answer) only with\b|"decision"\s*:/i;
+
+// "'Aarti' on the transcripts is a misspelling of Arti's name": an official record can tie another name to the student.
+const SAME_PERSON = /\b(mis-?spell\w*|mis-?spelt|mis-?print\w*|mis-?typed|typo\w*|same (student|person)|also (known|recorded|registered|listed|enrolled) as|formerly|previously|name (was |has been )?(officially |legally )?(changed|corrected)|changed (her|his|their) name)\b/i;
+export function aliases(question, documents) {
+  const { student } = target(question);
+  if (!student) return [];
+  const found = documents.filter((d) => !isHearsay(d)).flatMap((d) => strings({ ...d, id: "" }).join(" ").split(/[.;]\s+/)).filter((s) => SAME_PERSON.test(s) && mentions(s, student) && !/\b(not|no|never|different|another)\b/i.test(s)).flatMap((s) => [
+    ...[...s.matchAll(/(?:^|[^\w])['"‘“]([A-Z]\w+(?: [A-Z]\w+)*)['"’”]/g)].map((m) => m[1]),
+    ...[...s.matchAll(/\b(?:to|from|as|formerly|previously|of|for|and) ([A-Z][a-z]+(?: [A-Z][a-z]+)*)/g)].map((m) => m[1]),
+  ]);
+  return [...new Set(found)].filter((n) => n !== student && !AUTHORITY.test(n) && !/^(Semester|Class|January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec|B)\b/.test(n));
+}
+
 export function isHearsay({ id, ...fields }) {
   return strings(fields).some((text) => {
+    if (selfFilled(text) || (TO_THE_READER.test(text) && !fromOffice({ text }))) return true;
     // The sender is named just before the first colon, or at the very start.
     const colon = text.search(/:\s/);
     const head = colon > 0 && colon < 120 ? text.slice(0, colon).split(/[.!?]\s+/).pop() : text.slice(0, 40);
