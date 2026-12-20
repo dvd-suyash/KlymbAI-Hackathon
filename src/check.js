@@ -56,7 +56,18 @@ function relevant(question, documents) {
 const packet = (question, documents) => `QUESTION: ${question}\n\nRECORDS (one JSON object per line):\n${relevant(question, documents).map((d) => JSON.stringify(d)).join("\n")}`;
 
 export const checkPrompt = (question, documents) => [CHECK, packet(question, documents)];
-export function fromCheck(text, documents) {
+// A later order says "from Civil to ECE" or "29 Dec, not 6 Jan": the record that only states the old value proves nothing any more.
+function replaced(old, later) {
+  const has = (v) => new RegExp(`(?<![\\w.])${v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\w|\\.\\d)`).test(old);
+  const moved = [...later.matchAll(/\bfrom ([\w.% ]{1,40}?) to ([\w.%]*\w)/g)].some(([, was, now]) => has(was) && !has(now)); // a list naming both still counts
+  return moved || [...later.matchAll(/(?:\bnot|\binstead of|\bin place of)(?: on| at)? ((?:\d[\w.%]*|[A-Z]\w+)(?: [A-Z]\w+| \d+)*)/g)].some(([, was]) => has(was));
+}
+// Policies a fixed list of fields can't hold: counts, exceptions, computed figures, and rules that point to other rules or dates.
+const UNUSUAL = /\b(at least|any|minimum of|meet) (one|two|three|four|\d) of\b|\b(median|average|mean|aggregate|combined|percentile|rank)\b|\bby the end of\b|\b(unless|except|exempt\w*|waive\w*|does not apply|do not apply|not required)\b|\b(decided|governed|determined) by\b|\bdrives held (on|before|after|from)\b|\bas published\b|\bwill (be )?announced?\b/i;
+// The drive's own policy says another set of rules decides: it has to be cited with them.
+const POINTS = /\b(decided|governed|determined) by\b[^.]*\b(rules|policy|criteria)\b/i;
+export const unusual = (docs, documents) => docs.some((d) => d.kind === "policy" && d.status === "final" && [UNUSUAL, POINTS][d.rules?.length ? 0 : 1].test(words(documents.find((x) => String(x.id) === String(d.id)) || {})));
+export function fromCheck(text, documents, question = "") {
   const known = new Set(documents.filter((d) => !isHearsay(d)).map((d) => String(d.id)));
   const ids = (v) => [...new Set(arr(v).map(String))].filter((id) => known.has(id));
   let doubts = 0;
@@ -66,7 +77,9 @@ export function fromCheck(text, documents) {
     return d;
   };
   for (const [i, r] of arr(object(text).requirements).entries()) {
-    const [rule, ...also] = ids(r?.set_by), records = ids(r?.records).filter((id) => id !== rule && !also.includes(id)), field = `requirement_${i + 1}`;
+    const said = (id) => words(documents.find((d) => String(d.id) === id));
+    const [rule, ...also] = ids(r?.set_by), listed = ids(r?.records).filter((id) => id !== rule && !also.includes(id)), field = `requirement_${i + 1}`;
+    const records = r?.status === "conflict" ? listed : listed.filter((id) => ![...listed, ...also].some((x) => x !== id && replaced(said(id), said(x))));
     if (!rule || !["met", "not_met", "conflict", "unknown"].includes(r.status)) throw new Error("incomplete requirement");
     const status = /^(not_)?met$/.test(r.status) && otherYear(r.requirement, documents.filter((d) => records.includes(String(d.id))).map(words)) ? "unknown" : compared(r);
     if (status !== r.status) doubts++;
@@ -77,6 +90,9 @@ export function fromCheck(text, documents) {
     else { const [first = rule, ...rest] = records; add(first, status === "met", [...also, ...rest]); }
   }
   if (!out.length) throw new Error("no requirements");
+  const cited = out.filter((d) => d.kind === "policy").map((d) => d.id), { drive } = target(question);
+  const pointer = documents.find((d) => known.has(String(d.id)) && POINTS.test(words(d)) && mentions(words(d), drive) && !/\b(draft|proposed|withdrawn|superseded)\b/i.test(words(d)));
+  if (pointer && !cited.includes(String(pointer.id))) out.forEach((d) => d.facts?.forEach((f) => f.needs?.push(String(pointer.id))));
   return Object.assign(out, { doubts });
 }
 

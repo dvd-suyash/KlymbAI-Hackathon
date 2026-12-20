@@ -3,7 +3,7 @@ import { conditions } from "../public/engine.js";
 import { date } from "../public/values.js";
 import { readWithCode } from "./fallback.js";
 import { decide } from "../public/engine.js";
-import { checkPrompt, fromCheck, fromJudge, judgePrompt } from "./check.js";
+import { checkPrompt, fromCheck, fromJudge, judgePrompt, unusual } from "./check.js";
 import { settle } from "./settle.js";
 import { aboutRules, BRANCH, coversAll, fromOffice, isHearsay, lookalike, mentions, someoneElse, noSayOnRules, otherDrive, otherProgramme, ROLL, strings, target } from "./source.js";
 export { readWithCode };
@@ -410,17 +410,24 @@ export async function read(env, question, documents, only) {
   const third = env.GEMINI_API_KEY ? Promise.race([verdict(env, question, documents), late.done]).catch((e) => { errors.push(`gemini-decision-2: ${e.message}`); return null; }).finally(late.cancel) : Promise.resolve(null);
   const reading = extract(env, question, documents, only, start, third);
   // When the reading and the decision model agree, the reading wins whatever the checker says, so nobody waits for the checker.
-  const settled = Promise.all([reading, third]).then(([a, v]) => a.reader !== "code-only" && decide(a.docs, ids).decision === v);
-  const checking = firstOf(models, checkPrompt(question, documents), (m) => (m.startsWith("@cf/") ? CLOUDFLARE_BY_MS : GOOGLE_BY_MS), (text) => fromCheck(text, documents), settled);
+  // Not for an unusual policy: the fixed fields can't hold all of it, so there the checker's proof is the better one.
+  const settled = Promise.all([reading, third]).then(([a, v]) => a.reader !== "code-only" && decide(a.docs, ids).decision === v && !unusual(a.docs, documents));
+  const by = (m) => (m.startsWith("@cf/") ? CLOUDFLARE_BY_MS : GOOGLE_BY_MS), use = (text) => fromCheck(text, documents, question);
+  const checking = firstOf(models, checkPrompt(question, documents), by, use, settled);
   const a = await reading, verdictOf = await third;
   const done = (r) => ({ ...r, errors: [...a.errors, ...errors], neurons: a.neurons + neurons, calls: a.calls + calls });
   if (await settled) return done(a);
   const checked = await checking;
   if (!checked) return done(a);
-  const b = { reader: checked.model, docs: checked.value };
-  b.docs.push(...documents.filter((d) => isHearsay(d)).map(({ id }) => ({ id, kind: "student", status: "unofficial", supersedes: [], facts: [] })));
-  if (a.reader === "code-only") return done(b);
-  const one = decide(a.docs, ids), two = decide(b.docs, ids);
+  const hearsay = documents.filter((d) => isHearsay(d)).map(({ id }) => ({ id, kind: "student", status: "unofficial", supersedes: [], facts: [] }));
+  const checkedBy = (c) => { c.value.push(...hearsay); return { reader: c.model, docs: c.value }; };
+  const b = checkedBy(checked), one = a.reader === "code-only" ? null : decide(a.docs, ids), two = decide(b.docs, ids);
+  // Both readings can make the same mistake. If the decision model objects to it, another model checks, and two against two goes to the new pair.
+  const objection = async () => {
+    const other = verdictOf && verdictOf !== two.decision && (await firstOf(models.filter((m) => m !== checked.model), checkPrompt(question, documents), by, use));
+    return other && decide(other.value, ids).decision === verdictOf ? done({ ...checkedBy(other), settled: "second checker" }) : null;
+  };
+  if (!one) return (await objection()) || done(b);
   // Code has looked the fact up and found that no record settles it. That isn't a matter of opinion.
   const unproven = one.decision === "insufficient_info" && one.checks.some((c) => c.state === "missing" && a.docs.some((d) => d.facts?.some((f) => f.field === c.field && f.byCode && f.value === null)));
   // The same goes for a fact code did settle: the checker calling exactly that unproven doesn't reopen it.
@@ -430,7 +437,8 @@ export async function read(env, question, documents, only) {
   };
   const gaps = two.checks.filter((c) => c.state === "missing");
   const proven = two.decision === "insufficient_info" && gaps.length > 0 && two.checks.every((c) => c.state === "pass" || c.state === "missing") && gaps.every(settledByCode);
-  if (one.decision === two.decision || unproven || proven) return done(a);
+  if (unproven || proven) return done(a);
+  if (one.decision === two.decision) return (await objection()) || done(unusual(a.docs, documents) ? b : a);
   const agrees = verdictOf === one.decision ? "A" : verdictOf === two.decision ? "B" : null;
   const ruling = agrees ? { value: agrees } : await firstOf([checked.model, ...models.filter((m) => m !== checked.model)], judgePrompt(question, documents, one, two), () => ALL_BY_MS, fromJudge);
   const pick = ruling?.value === "A" ? a : b; // unsettled: the plain-words check copes better with unfamiliar rules

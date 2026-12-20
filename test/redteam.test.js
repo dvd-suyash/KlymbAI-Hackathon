@@ -414,7 +414,7 @@ test("a disagreement is settled, agreement isn't, and the ruling decides", async
   assert.deepEqual(await run(fails, { right: "B" }), ["ineligible", "D1,D3", true]);
   assert.deepEqual(await run(fails, { right: "A" }), ["eligible", "D1,D2", true]);
   assert.deepEqual(await run(fails, new Error("down")), ["ineligible", "D1,D3", true]);
-  assert.deepEqual(await run({ requirements: [need("met", ["D3"])] }), ["eligible", "D1,D2", false]);
+  assert.deepEqual(await run({ requirements: [need("met", ["D3"])] }), ["eligible", "D1,D3", false]); // a rank is no fixed field, so the checker's proof is used
 });
 test("a useless check never costs the first answer, and it can't cite chat or unknown records", async () => {
   for (const bad of ["sorry", { requirements: [] }, { requirements: [need("maybe", [])] }, { requirements: [need("not_met", ["D3"], ["D4"])] }, { requirements: [need("not_met", ["D3"], ["D99"])] }, { requirements: [null] }, { requirements: 7 }, new Error("down")])
@@ -520,4 +520,26 @@ test("when the reader and the decision model agree, the checker isn't waited for
   spy.mock.mockImplementation(google("ineligible"));
   await setup(async () => { throw new Error("4006: used up"); }).ask();
   assert.ok(asked.includes("check"), "a disagreement still brings in the backup checkers");
+});
+test("the checker's proof skips a record a later order replaced, and cites the policy that points to the rules", () => {
+  const check = (documents, requirements, question) => decide(fromCheck(JSON.stringify({ requirements }), documents, question), documents.map((d) => d.id)).evidence;
+  const branch = [{ id: "D1", text: "Kestrel drive policy (final): open to ECE students." }, { id: "D2", text: "Admissions record, Ila: admitted to B.Tech Civil." }, { id: "D3", text: "Branch-change order, Ila: transferred from Civil to ECE." }];
+  assert.deepEqual(check(branch, [{ requirement: "ECE", set_by: ["D1"], records: ["D2", "D3"], status: "met" }]), ["D1", "D3"]);
+  const cutoffs = [{ id: "D1", text: "Kestrel drive policy (final): CGPA at or above the branch cutoff." }, { id: "D2", text: "Exam cell notice: cutoffs ECE 7.1, Civil 6.4." }, branch[2]];
+  assert.ok(check(cutoffs, [{ requirement: "cutoff", set_by: ["D1"], records: ["D2", "D3"], status: "met" }]).includes("D2"), "a list naming both branches still counts");
+  const points = [{ id: "D1", text: "Kestrel drive policy (final): eligibility is governed by the general placement rules." }, { id: "D2", text: "General placement rules (final): CGPA of at least 6.0." }, { id: "D3", text: "Official transcript, Ila: CGPA 6.4." }];
+  assert.deepEqual(check(points, [{ requirement: "CGPA of at least 6.0", set_by: ["D2"], records: ["D3"], status: "met" }], "Is Ila eligible for the Kestrel campus placement drive?").sort(), ["D1", "D2", "D3"]);
+});
+test("when both readings agree but the decision model objects, a second checker can overturn them, and only if it agrees with the objection", async (c) => {
+  const asked = async (second) => {
+    c.mock.method(globalThis, "fetch", async (url, { body }) => {
+      const b = JSON.parse(body);
+      if (String(url).endsWith("/decisions")) return new Response(JSON.stringify({ answers: { verdict: { choice: "ineligible" } } }));
+      return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(isCheck(b) ? { requirements: [need(second, ["D3"])] } : FACTS) } }] }));
+    });
+    const o = await setup(async () => ({ choices: [{ message: { content: JSON.stringify({ requirements: [need("met", ["D3"])] }) } }] })).ask(PACKET);
+    return o.decision;
+  };
+  assert.equal(await asked("not_met"), "ineligible");
+  assert.equal(await asked("met"), "eligible");
 });
