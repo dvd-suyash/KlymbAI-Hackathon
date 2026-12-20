@@ -384,7 +384,14 @@ export async function read(env, question, documents, only) {
   const one = decide(a.docs, ids), two = decide(b.docs, ids);
   // Code has looked the fact up and found that no record settles it. That isn't a matter of opinion.
   const unproven = one.decision === "insufficient_info" && one.checks.some((c) => c.state === "missing" && a.docs.some((d) => d.facts?.some((f) => f.field === c.field && f.byCode && f.value === null)));
-  if (one.decision === two.decision || unproven) return done(a);
+  // The same goes for a fact code did settle: the checker calling exactly that unproven doesn't reopen it.
+  const settledByCode = (c) => {
+    const text = b.docs.flatMap((d) => d.rules || []).find((r) => r.field === c.field)?.text?.toLowerCase() || "";
+    return a.docs.some((d) => d.facts?.some((f) => f.byCode && f.value !== null && f.field.toLowerCase().split("_").filter((w) => w.length > 3).every((w) => text.includes(w))));
+  };
+  const gaps = two.checks.filter((c) => c.state === "missing");
+  const proven = two.decision === "insufficient_info" && gaps.length > 0 && two.checks.every((c) => c.state === "pass" || c.state === "missing") && gaps.every(settledByCode);
+  if (one.decision === two.decision || unproven || proven) return done(a);
   const ruling = await firstOf([checked.model, ...models.filter((m) => m !== checked.model)], judgePrompt(question, documents, one, two), () => ALL_BY_MS, fromJudge);
   const pick = ruling?.value === "A" ? a : b; // unsettled: the plain-words check copes better with unfamiliar rules
   pick.docs.doubts = Math.max(pick.docs.doubts || 0, 1);

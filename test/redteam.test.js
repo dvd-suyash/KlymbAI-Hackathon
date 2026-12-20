@@ -452,3 +452,14 @@ test("a record for another academic year doesn't settle a requirement", () => {
   assert.equal(value("75% attendance in 2026-27", "Attendance, Asha: 88%, issued 2026-12-05."), true); // a date, not a year
   assert.equal(value("CGPA of at least 7.0", "Transcript 2025-26, Asha: CGPA 8.0."), true);
 });
+test("the tie-breaker can't reopen a fact that code settled", async () => {
+  const documents = [{ id: "D1", text: "Halcyon drive policy (final): CGPA of at least 7.0. Students registered for the Halcyra drive are not eligible for Halcyon." }, { id: "D2", text: "Official transcript, Varun: CGPA 7.8." }, { id: "D3", text: "Placement cell registration record, Varun: registered for Halcyon." }];
+  const reading = { docs: [{ id: "D1", kind: "policy", status: "final", scope: "drive", rules: [{ field: "cgpa", op: ">=", value: 7 }, { field: "registered_for_halcyra", op: "==", value: false }] }, { id: "D2", kind: "student", status: "official", facts: [{ field: "cgpa", value: 7.8, quote: "CGPA 7.8" }] }] };
+  const run = async (gap) => {
+    const checked = { requirements: [{ requirement: "CGPA of at least 7.0", set_by: ["D1"], why: "", records: ["D2"], status: "met" }, { requirement: gap, set_by: ["D1"], why: "", records: [], status: "unknown" }] };
+    const env = { AI: { run: async (_, { messages: [{ content: s }] }) => ({ choices: [{ message: { content: JSON.stringify(/"requirements"/.test(s) ? checked : /"right"/.test(s) ? { right: "B" } : reading) } }] }) } };
+    return decide((await read(env, "Does Varun qualify for the Halcyon campus placement drive?", documents)).docs, ["D1", "D2", "D3"]).decision;
+  };
+  assert.equal(await run("Not registered for the Halcyra drive"), "eligible");
+  assert.equal(await run("Holds a coding certificate"), "insufficient_info"); // a gap code knows nothing about still goes to the tie-breaker
+});
