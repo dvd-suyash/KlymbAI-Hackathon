@@ -61,6 +61,14 @@ export function otherDrive(text, question) {
     && named.every((n) => !(drive && n.toLowerCase().startsWith(drive.toLowerCase())) && !n.toLowerCase().split(" ").every((w) => asked.includes(w)));
 }
 
+// "Brenna internship policy" says nothing about Brenna's placement drive, as long as that drive has a policy of its own.
+const INTERNSHIP = /^[^:]*\bintern(ship)?s?\b[^:]*\bpolicy\b[^:]*:/i;
+export function otherProgramme(text, question, documents) {
+  const { drive } = target(question), policy = (t) => drive && mentions(t, drive) && /^[^:]*\bpolicy\b[^:]*:/i.test(t) && !/^\W*draft\b/i.test(t);
+  return !/\bintern/i.test(question) && policy(text) && INTERNSHIP.test(text) && !/^[^:]*\b(placements?|full-time)\b/i.test(text)
+    && documents.some((d) => { const t = strings({ ...d, id: "" }).join(" ").trim(); return policy(t) && !INTERNSHIP.test(t) && !isHearsay(d); });
+}
+
 export function isHearsay({ id, ...fields }) {
   return strings(fields).some((text) => {
     // The sender is named just before the first colon, or at the very start.

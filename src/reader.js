@@ -5,7 +5,7 @@ import { readWithCode } from "./fallback.js";
 import { decide } from "../public/engine.js";
 import { checkPrompt, fromCheck, fromJudge, judgePrompt } from "./check.js";
 import { settle } from "./settle.js";
-import { aboutRules, BRANCH, coversAll, fromOffice, isHearsay, lookalike, mentions, someoneElse, noSayOnRules, otherDrive, ROLL, strings, target } from "./source.js";
+import { aboutRules, BRANCH, coversAll, fromOffice, isHearsay, lookalike, mentions, someoneElse, noSayOnRules, otherDrive, otherProgramme, ROLL, strings, target } from "./source.js";
 export { readWithCode };
 export const MODELS = ["@cf/google/gemma-4-26b-a4b-it", "@cf/openai/gpt-oss-120b"];
 export const GOOGLE = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"]; // each has its own rate limit
@@ -228,7 +228,7 @@ export function parse(text, documents, question = "") {
       }
     }
     const all = strings(record).join(" "), who = target(question);
-    if (kind === "policy" && (otherDrive(all, question) || (!coversAll(all) && !who.rolls.some((r) => all.includes(r)) && who.drive?.length > 4 && lookalike(all, who.drive)))) continue;
+    if (kind === "policy" && (otherDrive(all, question) || otherProgramme(all, question, documents) || (!coversAll(all) && !who.rolls.some((r) => all.includes(r)) && who.drive?.length > 4 && lookalike(all, who.drive)))) continue;
     if (kind === "student" && !who.rolls.some((r) => all.includes(r)) && (lookalike(all, who.student) || someoneElse(all, who))) continue;
     // University regulations about degrees and courses aren't conditions for a drive.
     if (kind === "policy" && !ids(d.supersedes).length && !mentions(all, who.drive) && !coversAll(all) && /\bregulations?\b/i.test(all) && !/placement|recruit|drive|compan|eligib/i.test(all)) continue;

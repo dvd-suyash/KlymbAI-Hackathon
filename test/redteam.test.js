@@ -3,7 +3,7 @@ import { checkPrompt, fromCheck } from "../src/check.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { decide } from "../public/engine.js";
-import { parse, readWithCode } from "../src/reader.js";
+import { parse, readWithCode, read } from "../src/reader.js";
 import app from "../src/index.js";
 import { cases, packet, score } from "./cases.js";
 
@@ -451,6 +451,15 @@ test("a record for another academic year doesn't settle a requirement", () => {
   assert.equal(value("75% attendance in 2026-27", "Attendance, Asha: 60% in 2025/26, 88% in 2026/27."), true);
   assert.equal(value("75% attendance in 2026-27", "Attendance, Asha: 88%, issued 2026-12-05."), true); // a date, not a year
   assert.equal(value("CGPA of at least 7.0", "Transcript 2025-26, Asha: CGPA 8.0."), true);
+});
+test("a company's internship policy isn't a rule for its placement drive", () => {
+  const sent = (question, ...texts) => checkPrompt(question, texts.map((text, i) => ({ id: "D" + (i + 1), text })))[1];
+  const intern = "Brenna analytics internship policy (final): CGPA of at least 6.0.", drive = "Brenna drive policy (final): CGPA of at least 7.0.", asked = "Does Pranav qualify for the Brenna campus placement drive?";
+  assert.doesNotMatch(sent(asked, intern, drive), /internship/);
+  assert.match(sent(asked, intern), /internship/); // the only policy there is
+  assert.match(sent(asked, intern, "Draft Brenna drive policy: CGPA of at least 7.0."), /internship/);
+  assert.match(sent("Does Pranav qualify for the Brenna internship?", intern, drive), /internship/);
+  assert.match(sent(asked, "Brenna placement and internship policy (final): zero active backlogs.", drive), /internship/);
 });
 test("the tie-breaker can't reopen a fact that code settled", async () => {
   const documents = [{ id: "D1", text: "Halcyon drive policy (final): CGPA of at least 7.0. Students registered for the Halcyra drive are not eligible for Halcyon." }, { id: "D2", text: "Official transcript, Varun: CGPA 7.8." }, { id: "D3", text: "Placement cell registration record, Varun: registered for Halcyon." }];
