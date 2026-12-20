@@ -204,6 +204,10 @@ How this entry was steered, tested and revised. Built on 19 and 20 December 2026
    > it says i can update for the next 47 minutes. [...] just improve it
 
    The AI had advised against late changes. It worked on citations and ages only, and deployed after the new version beat the live one.
+52. **8:13 PM**
+   > we still have some time make sure the ui of this thing is not looking vibe coded. use all installed skills for a great design and make sure it looks great and functional on both mobile and desktop. go
+
+   The AI judged the old page clean but generic, and rebuilt its look around a placement office's case file: the samples are folder tabs, each record is a slip that tears off, and the verdict is stamped on the cover sheet. On phones, the 26 records that don't matter are folded away. It checked all five samples at six widths, from 320 to 1440 pixels. The checker and the API didn't change.
 
 Four messages are left out: two at my choice, and two because they contained Gemini keys. Short check-ins, such as "is it started?", and a few questions about allowances and Cloudflare's reset aren't listed. The second key message, at about 11:08 PM, gave the AI a key from a separate project. It now serves the live app in place of the first key, and it allowed the full retest below.
 
@@ -423,7 +427,7 @@ On the same 19 packets, the new version averaged 99.4 with all verdicts right, a
 
 ## Results and what is still unproven
 
-The first two rows are for the version now deployed. The others are earlier versions, kept for the record.
+The first two rows are for the version now deployed; only the page's look changed after the second one was measured. The others are earlier versions, kept for the record.
 
 | Check | Result |
 |---|---|
