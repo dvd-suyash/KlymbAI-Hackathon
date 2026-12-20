@@ -12,8 +12,13 @@
 body { background: var(--desk); color: var(--ink); font: 400 1.0625rem/1.5 Anek, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
 header, main, footer { max-width: 84rem; margin-inline: auto; padding-inline: clamp(1rem, 4vw, 3rem); }
 header { padding-block: var(--s3) var(--s4); }
-.name { font-weight: 700; font-stretch: 110%; color: var(--stamp); margin-bottom: var(--s3); }
-h1 { font-size: clamp(2.6rem, 6.4vw, 5.25rem); line-height: .96; font-weight: 750; font-stretch: 76%; letter-spacing: -.02em; max-width: 17ch; text-wrap: balance; }
+.bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 var(--s3); margin-bottom: var(--s4); padding-bottom: .5rem; border-bottom: 1px solid var(--line); }
+.name { font-weight: 700; font-stretch: 110%; color: var(--stamp); }
+.bar nav { display: flex; flex-wrap: wrap; gap: 0 clamp(1rem, 2vw, 1.75rem); }
+.bar nav a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--ink); text-decoration: none; white-space: nowrap; }
+@media (hover: hover) { .bar nav a:hover { color: var(--stamp); text-decoration: underline; } }
+h2[id], h3[id] { scroll-margin-top: var(--s3); }
+h1 { font-size: clamp(2.6rem, 6.4vw, 5.25rem); line-height: .96; font-weight: 750; font-stretch: 76%; letter-spacing: -.02em; max-width: 18ch; text-wrap: balance; }
 h2 { font-size: clamp(1.6rem, 2.6vw, 2.1rem); line-height: 1.12; font-weight: 650; font-stretch: 85%; text-wrap: balance; }
 h3 { font-size: 1.15rem; font-weight: 650; margin-bottom: var(--s2); }
 .lede { max-width: 52ch; margin-top: var(--s3); font-size: 1.175rem; }
@@ -99,7 +104,7 @@ form button { justify-self: start; min-width: 11rem; font-variant-numeric: tabul
 @media (hover: hover) { form button:hover { background: var(--stamp-dark); } }
 form p:empty { display: none; }
 pre { background: var(--ink); color: #e9f0e6; padding: var(--s3); border-radius: 3px; overflow-x: auto; font-size: .95rem; line-height: 1.5; }
-footer { padding-block: var(--s3); color: var(--soft); }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s1) var(--s3); padding-block: var(--s3); color: var(--soft); }
 
 @media (max-width: 39.99rem) {
   .case { margin-inline: -1rem; border-radius: 0; }
@@ -111,7 +116,7 @@ footer { padding-block: var(--s3); color: var(--soft); }
 }
 @media (min-width: 60rem) {
   header { display: grid; grid-template-columns: 3fr 2fr; column-gap: var(--s4); align-items: end; }
-  .name { grid-column: 1 / -1; }
+  .bar { grid-column: 1 / -1; }
   .now { display: none; } /* the stamp sits beside the records here */
   .case { grid-template-columns: minmax(19rem, 2fr) 5fr; }
   .sheet { position: sticky; top: var(--s2); }

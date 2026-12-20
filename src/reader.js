@@ -300,6 +300,7 @@ async function readWithModel(env, model, question, documents) {
 // The organisers allow 30 seconds per request. Each reader must finish by these times, counted from the start.
 const CLOUDFLARE_BY_MS = 17000, GOOGLE_BY_MS = 21500, ALL_BY_MS = 25000;
 const VERDICT_MS = 6000;
+const GRACE_MS = 3000; // once a backup has answered, a stuck model gets only this much longer
 const HEDGE_MS = 8000; // after this, start the second model too and take whichever answers first
 function after(ms, value) {
   let timer;
@@ -398,7 +399,11 @@ async function extract(env, question, documents, only, start, third) {
     const second = attempt(backup, by(backup));
     const early = best === "slow" ? await Promise.race([first, second]) : null;
     if (sure(early)) best = early;
-    else best = (await Promise.all([first, second])).filter(Boolean).sort((a, b) => a.docs.doubts - b.docs.doubts)[0];
+    else {
+      const both = Promise.all([first, second]), grace = early && after(GRACE_MS, [early]);
+      best = (await (grace ? Promise.race([both, grace.done]) : both)).filter(Boolean).sort((a, b) => a.docs.doubts - b.docs.doubts)[0];
+      grace?.cancel();
+    }
   }
   if (!best && last) best = await attempt(last);
   best = finish(best);

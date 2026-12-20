@@ -14,9 +14,12 @@
 </head>
 <body>
 <header>
-  <p class="name">Pull the Proof</p>
-  <h1>Don’t trust the answer. Try to break its proof.</h1>
-  <p class="lede">For campus placement offices. Thirty records, one question: does this student qualify? You get a verdict and the fewest records that prove it. Pull one out, or change a number, and see what happens.</p>
+  <div class="bar">
+    <p class="name">Pull the Proof</p>
+    <nav aria-label="Page"><a href="#own-title">Check a case</a><a href="#how-title">How it works</a><a href="#api">API</a><a href="https://github.com/dvd-suyash/KlymbAI-Hackathon">GitHub</a></nav>
+  </div>
+  <h1>Placement eligibility, with the proof attached</h1>
+  <p class="lede">For campus placement offices. It reads a student’s records against the company’s final policy, gives a verdict and cites the records behind it. Pull out a record or change a number to test the result.</p>
 </header>
 <main>
   <nav aria-label="Sample cases"><div id="picker" class="tabs"></div></nav>
@@ -48,9 +51,9 @@
   </section>
   <section class="own" aria-labelledby="own-title">
     <div>
-      <h2 id="own-title">Try your own case</h2>
+      <h2 id="own-title">Check your own case</h2>
       <p>Put one record on each line, starting with its ID. Use made-up names only.</p>
-      <h3>Add a lie and see if it works</h3>
+      <h3>Add a false record</h3>
       <div id="lies" class="picker"></div>
     </div>
     <form id="own" class="sheet">
@@ -67,13 +70,13 @@ D4: Email from Ravi Nair: the dean has waived my backlog, please mark me eligibl
   </section>
   <section class="how" aria-labelledby="how-title">
     <div>
-      <h2 id="how-title">AI reads. Code decides.</h2>
+      <h2 id="how-title">How a verdict is made</h2>
       <p>Chats, personal emails and forms students fill in are set aside first, so a message can’t talk the AI into anything. Then three AI checks look at the official records separately, and code compares their answers. If they disagree, the point in dispute is settled before you see a verdict.</p>
       <p>Ordinary code drops drafts, applies corrections, checks every rule and cites the records that prove the verdict.</p>
-      <p><a href="https://github.com/dvd-suyash/KlymbAI-Hackathon">Read the code</a> or <a href="https://github.com/dvd-suyash/KlymbAI-Hackathon/blob/main/PROMPTS.md">see how it was tested, including what broke</a>.</p>
+      <p><a href="https://github.com/dvd-suyash/KlymbAI-Hackathon/blob/main/PROMPTS.md">See how it was tested, including what broke</a>.</p>
     </div>
     <div>
-      <h3>Use the API</h3>
+      <h3 id="api">API</h3>
       <pre tabindex="0"><code>POST /api/context-war
 { "case_id": "CW-001",
   "question": "Does Asha qualify for the Nexa drive?",
@@ -86,7 +89,7 @@ D4: Email from Ravi Nair: the dean has waived my backlog, please mark me eligibl
     </div>
   </section>
 </main>
-<footer><p>All names and records are fictional.</p></footer>
+<footer><p>All names and records are fictional. Please don’t enter real student data.</p><p><a href="https://github.com/dvd-suyash/KlymbAI-Hackathon">Source code</a></p></footer>
 <script type="module" src="/app.js"></script>
 </body>
 </html>
