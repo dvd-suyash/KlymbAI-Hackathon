@@ -178,6 +178,23 @@ How this entry was steered, tested and revised. Built on 19 and 20 December 2026
 
    Five more packets followed.
 
+45. **6:06 PM**
+   > but be brutally honest now. everytime that i have given it new test cases, it has made it almost up to mid 60s but not better than that. this is pathetic. [...]
+
+   The AI agreed, and tested the decision model on its own against all 20 of my packets: every verdict was right. It then built a version that trusts that model when it is very sure.
+46. **6:21 PM**
+   > got this message by admin of hackathon group on whatsapp: [...] we have used this logic only right? dont make changes yet, just tell me what needs changing if anything.
+
+   The message held four rulings on citations and conflicts. The AI tested them and found one gap: it left out the policy that an amendment changes.
+47. **6:28 PM**
+   > ok do whatever is needed.
+
+   This approved the fix, a comparison of the two versions, and deploying the winner.
+48. **6:28 PM**
+   > also, the google decision model was doing wonders unfiltered right? what happened with that?
+
+   It lost the comparison below, so it wasn't deployed.
+
 Four messages are left out: two at my choice, and two because they contained Gemini keys. Short check-ins, such as "is it started?", and a few questions about allowances and Cloudflare's reset aren't listed. The second key message, at about 11:08 PM, gave the AI a key from a separate project. It now serves the live app in place of the first key, and it allowed the full retest below.
 
 ## First round of testing
@@ -354,14 +371,28 @@ The first try scored 69.6, with 3 of 5 verdicts right; the design before this on
 
 After the fixes, both packets and four new variations scored 100 on the first run.
 
+## The organisers' rulings, and a version we rejected
+
+Prompts 45 to 48 led to this.
+
+| What we saw | What we did |
+|---|---|
+| The decision model alone, shown every record, got all 20 of my packets right, averaging 92.4. When at least 97% sure, it was right on all 163 test packets that reached that level | Built a version that lets it settle those cases |
+| On the same 68 packets, with Gemini 3.1 switched off, that version averaged 93.8 (62 verdicts right) and the live one 98.5 (66 right). Many of these packets had been used for earlier fixes | Kept the live design |
+| A decisive amendment was cited without the policy it amends | Code adds that policy, unless the new one replaces it in full |
+| "One backlog" against "two backlogs" was sometimes called a conflict, though both fail the rule. The decision model was 97% sure of that wrong answer | All three prompts now state the organisers' rule |
+
+After the fixes, 19 small packets on these rulings all scored 100, six of them new. On 38 older packets the average was 98.9, against 97.4 before.
+
 ## Results and what is still unproven
 
-The first two rows and the last three are for the version now deployed. The others are earlier versions, kept for the record.
+The first two rows are for the version now deployed. The others are earlier versions, kept for the record.
 
 | Check | Result |
 |---|---|
-| Code tests | 103 of 103 pass |
-| Deployed site, final version, 9 packets: my fourth batch after its fixes, and four of the AI's | All scored 100; typically 2.1 seconds, slowest 3.6 |
+| Code tests | 104 of 104 pass |
+| Deployed site, final version, 8 packets: six on the organisers' rulings and two from my fourth batch | All scored 100; slowest 9.0 seconds |
+| Deployed site, the version before it, 9 packets: my fourth batch after its fixes, and four of the AI's | All scored 100; typically 2.1 seconds, slowest 3.6 |
 | My second batch on the deployed site after the fixes, three runs each | All scored 100 |
 | All 158 cases on each Gemini model, final code, mostly replayed on saved replies | All scored 100, except one reply from the second model that couldn't be read. The fixes were made after seeing these cases, so new ones will score lower |
 | Live cases on the rebuilt version, before its last fixes | 93.9 average over 31 cases |
