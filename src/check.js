@@ -53,6 +53,7 @@ function relevant(question, documents) {
     return !other && !lookalike(text, student) && !lookalike(text, drive) && !otherDrive(text, question);
   });
 }
+export const shown = (question, documents) => relevant(question, documents);
 const packet = (question, documents) => `QUESTION: ${question}\n\nRECORDS (one JSON object per line):\n${relevant(question, documents).map((d) => JSON.stringify(d)).join("\n")}`;
 
 export const checkPrompt = (question, documents) => [CHECK, packet(question, documents)];

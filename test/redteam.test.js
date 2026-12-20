@@ -1,3 +1,4 @@
+import { lookalike, otherProgramme } from "../src/source.js";
 // Every case here broke an earlier version. Found by a red-team agent, then reproduced.
 import { checkPrompt, fromCheck } from "../src/check.js";
 import test from "node:test";
@@ -537,9 +538,44 @@ test("when both readings agree but the decision model objects, a second checker 
       if (String(url).endsWith("/decisions")) return new Response(JSON.stringify({ answers: { verdict: { choice: "ineligible" } } }));
       return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(isCheck(b) ? { requirements: [need(second, ["D3"])] } : FACTS) } }] }));
     });
-    const o = await setup(async () => ({ choices: [{ message: { content: JSON.stringify({ requirements: [need("met", ["D3"])] }) } }] })).ask(PACKET);
+    const o = await setup(async (model) => ({ choices: [{ message: { content: JSON.stringify({ requirements: [need(model.includes("glm") ? "met" : second, ["D3"])] }) } }] })).ask(PACKET);
     return o.decision;
   };
   assert.equal(await asked("not_met"), "ineligible");
   assert.equal(await asked("met"), "eligible");
+});
+const decision = (choice, needed = {}) => new Response(JSON.stringify({ answers: { verdict: { choice }, ...Object.fromEntries(Object.entries(needed).map(([id, noul]) => [`need_${id}`, { noul }])) } }));
+test("the decision model's proof is cited when it agrees with the verdict, and ignored when it doesn't", async (c) => {
+  let choice = "eligible";
+  c.mock.method(globalThis, "fetch", async (url) => (String(url).endsWith("/decisions") ? decision(choice, { D1: 0.99, D2: 0.98, D3: 0.97, D4: 0.99 }) : new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(FACTS) } }] }))));
+  const ask = () => setup(async () => { throw new Error("down"); }).ask(PACKET);
+  assert.deepEqual((await ask()).evidence.sort(), ["D1", "D2", "D3"]); // D4 is a chat: never shown, so never cited
+  choice = "ineligible";
+  assert.deepEqual((await ask()).evidence, ["D1", "D2"]);
+});
+test("a policy for a company with a longer name doesn't count", () => {
+  const documents = [{ id: "D1", text: "Cindra drive policy (final): CGPA of at least 7.0." }, { id: "D2", text: "Cindra Technologies drive policy (final): CGPA of at least 9.0." }, { id: "D3", text: "Cindra Campus Drive policy (final): no active backlogs." }], q = "Is Asha eligible for the Cindra campus placement drive?";
+  assert.deepEqual(documents.map((d) => otherProgramme(d.text, q, documents)), [false, true, false]);
+  assert.equal(otherProgramme(documents[1].text, q, documents.slice(1, 2)), false, "with no policy of its own, the near name may be the drive");
+});
+test("one reading passes, one fails and the decision model calls it unresolved: both conflicting records are shown", async (c) => {
+  const ask = { case_id: "c", question: "Is Asha eligible for Nexa?", documents: [{ id: "D1", text: "Nexa drive policy (final): attendance of at least 75%." }, { id: "D2", text: "Academic office record, Asha: attendance 78%." }, { id: "D3", text: "Department office record, Asha: attendance 71%." }] };
+  const reading = (v, id) => ({ requirements: [{ requirement: "attendance of at least 75%", set_by: ["D1"], why: "", records: [id], status: v }] });
+  const facts = { docs: [{ id: "D1", kind: "policy", status: "final", rules: [r("attendance_percent", ">=", 75)] }, { id: "D2", kind: "student", status: "official", facts: [r("attendance_percent", "", 78, { quote: "attendance 78%" })] }, { id: "D3", kind: "student", status: "official", facts: [] }] };
+  c.mock.method(globalThis, "fetch", async (url) => (String(url).endsWith("/decisions") ? decision("insufficient_info") : new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(facts) } }] }))));
+  const o = await setup(async () => ({ choices: [{ message: { content: JSON.stringify(reading("not_met", "D3")) } }] })).ask(ask);
+  assert.deepEqual([o.decision, [...o.evidence].sort()], ["insufficient_info", ["D1", "D2", "D3"]]);
+});
+test("three different answers: the decision model's own verdict and proof are used", async (c) => {
+  const facts = { docs: [...FACTS.docs.slice(0, 1), { id: "D2", kind: "student", status: "official", facts: [] }, { id: "D3", kind: "student", status: "official", facts: [] }] };
+  const withoutCgpa = { ...PACKET, documents: PACKET.documents.map((d) => (d.id === "D2" ? { id: "D2", text: "Official transcript, Asha: grades attached." } : d)) };
+  c.mock.method(globalThis, "fetch", async (url) => (String(url).endsWith("/decisions") ? decision("eligible", { D1: 0.99, D3: 0.95 }) : new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(facts) } }] }))));
+  const o = await setup(async () => ({ choices: [{ message: { content: JSON.stringify({ requirements: [need("not_met", ["D3"])] }) } }] })).ask(withoutCgpa);
+  assert.deepEqual([o.decision, o.evidence, o.trace.settled], ["eligible", ["D1", "D3"], "decision model"]);
+});
+test("a near-miss name is caught even when it shares a word with the real one", () => {
+  assert.ok(lookalike("Mistrel Motors drive policy (final): CGPA of at least 9.3.", "Mistral Motors"));
+  assert.ok(lookalike("Official transcript, Ananya Sharma: CGPA 9.1.", "Anaya Sharma"));
+  assert.ok(!lookalike("Mistral Motors drive policy (final): CGPA of at least 7.0.", "Mistral Motors"));
+  assert.ok(!lookalike("Official transcript, Anaya: CGPA 7.1.", "Anaya Sharma"));
 });

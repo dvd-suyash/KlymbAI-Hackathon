@@ -3,11 +3,12 @@ import { conditions } from "../public/engine.js";
 import { date } from "../public/values.js";
 import { readWithCode } from "./fallback.js";
 import { decide } from "../public/engine.js";
-import { checkPrompt, fromCheck, fromJudge, judgePrompt, unusual } from "./check.js";
+import { checkPrompt, fromCheck, fromJudge, judgePrompt, shown, unusual } from "./check.js";
 import { settle } from "./settle.js";
-import { aboutRules, BRANCH, coversAll, fromOffice, isHearsay, lookalike, mentions, someoneElse, noSayOnRules, otherDrive, otherProgramme, ROLL, strings, target } from "./source.js";
+import { aboutRules, BRANCH, coversAll, fromOffice, isHearsay, longerName, lookalike, mentions, someoneElse, noSayOnRules, otherDrive, otherProgramme, ROLL, strings, target } from "./source.js";
 export { readWithCode };
 export const MODELS = ["@cf/google/gemma-4-26b-a4b-it", "@cf/openai/gpt-oss-120b"];
+const CHECKER = "@cf/zai-org/glm-4.7-flash"; // not from Google, so it is less likely to share the reader's mistakes
 export const GOOGLE = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"]; // each has its own rate limit
 
 const SYSTEM = `You convert campus placement records into structured data. You do NOT decide eligibility.
@@ -281,9 +282,9 @@ async function ask(env, model, system, user) {
     messages: [{ role: "system", content: system }, { role: "user", content: user }],
     max_tokens: 6000, temperature: 0,
   };
-  // On Cloudflare, Gemma ignores reasoning_effort and can think until it times out, so switch thinking off.
+  // On Cloudflare, Gemma and GLM ignore reasoning_effort and can think until it times out, so switch thinking off.
   const res = !model.startsWith("@cf/") ? await askGoogle(env, model, input)
-    : await env.AI.run(model, { ...input, ...(model.includes("gemma") ? { chat_template_kwargs: { enable_thinking: false } } : { reasoning_effort: "low" }) });
+    : await env.AI.run(model, { ...input, ...(/gemma|glm/.test(model) ? { chat_template_kwargs: { enable_thinking: false } } : { reasoning_effort: "low" }) });
   const text = res.choices?.[0]?.message?.content ?? res.response;
   if (!text) throw new Error("empty model reply");
   return { text: typeof text === "string" ? text : JSON.stringify(text), neurons: res.usage?.neurons || 0 };
@@ -306,24 +307,56 @@ function after(ms, value) {
 }
 
 // Google's decision model only picks from a list: no text and no citations. It settles which reading to trust.
+// Every question is answered separately in one fast pass, so asking about each record costs tokens but no extra request or time.
+const NEEDED = "\n\nA record is NEEDED when the shortest complete proof of the correct decision has a gap without it: it sets a rule that applies, points to that rule, fixes a date or definition the rule depends on, or gives the official fact that settles a requirement. For an ineligible student one failed requirement is enough. Drafts, records about others, replaced records and requirements that need no proof are not needed.";
 async function verdict(env, question, documents) {
+  const keys = new Map(shown(question, documents).map(({ id }, i) => [/^[\w-]{1,50}$/.test(id) ? `need_${id}` : `record_${i}`, id]));
+  const asks = [...keys].map(([key, id]) => [key, { type: "noul", instructions: `Is record ${id} NEEDED?` }]);
   const res = await fetch("https://generativelanguage.googleapis.com/v1beta/decisions", {
     method: "POST", signal: AbortSignal.timeout(VERDICT_MS),
     headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
-    body: JSON.stringify({ model: "gemini-decision-2", input: checkPrompt(question, documents)[1], questions: { verdict: {
+    body: JSON.stringify({ model: "gemini-decision-2", input: checkPrompt(question, documents)[1] + NEEDED, questions: { verdict: {
       type: "choice", instructions: "Going only by the final policy and official records, what is the correct decision for this student and this drive?",
       criteria: { eligible: "Official records prove every requirement is met.", ineligible: "An official record proves at least one requirement fails.", insufficient_info: "Proof of a requirement is missing, or two official records conflict with no correction." },
-    } } }),
+    }, ...Object.fromEntries(asks) } }),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return (await res.json()).answers.verdict.choice;
+  const { answers } = await res.json();
+  const needed = [...keys].map(([key, id]) => [id, answers[key]?.noul ?? 0]).filter(([, n]) => n >= 0.7).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id]) => id);
+  // It can't tell which records show a gap or a conflict; the engine can.
+  return { choice: answers.verdict.choice, proof: answers.verdict.choice !== "insufficient_info" && needed.length > 1 ? needed : null };
+}
+
+function fromVerdict(choice, proof, documents) {
+  const head = (id) => strings({ ...documents.find((d) => d.id === id), id: "" }).join(" ").split(":")[0];
+  const policy = proof.find((id) => /\b(policy|rules|criteria)\b/i.test(head(id))), [first, ...needs] = proof.filter((id) => id !== policy);
+  if (!policy || !first) return null;
+  const base = { issued_by: null, date: null, supersedes: [] }, field = "final_policy";
+  return [{ ...base, id: policy, kind: "policy", status: "final", scope: "drive", removes: [], rules: [{ field, op: "==", value: true, text: "what the final policy asks for" }] },
+    { ...base, id: first, kind: "student", status: "official", facts: [{ field, value: choice === "eligible", quote: "Settled by the decision model from the records shown.", needs }] }];
+}
+
+// One reading passes the student on one record, the other fails them on another, and the decision model calls it unresolved:
+// that is what two conflicting records look like from outside. Show both.
+function clash(one, two, documents) {
+  const [pass, fail] = one.decision === "eligible" ? [one, two] : [two, one];
+  const c = fail.checks.find((c) => c.state === "fail"), text = (id) => strings({ ...documents.find((d) => d.id === id), id: "" }).join(" ");
+  if (pass.decision !== "eligible" || fail.decision !== "ineligible" || !c) return null;
+  const about = (r) => r.evidence.filter((id) => !/\bpolicy\b/i.test(text(id).split(":")[0]) && id !== c.doc);
+  const no = about(fail).find((id) => !pass.evidence.includes(id)), words = new Set(text(no).toLowerCase().match(/[a-z]{4,}/g));
+  const shared = (id) => (text(id).toLowerCase().match(/[a-z]{4,}/g) || []).filter((w) => words.has(w)).length;
+  const yes = no && about(pass).filter((id) => !fail.evidence.includes(id)).sort((x, y) => shared(y) - shared(x))[0];
+  if (!yes) return null;
+  const base = { issued_by: null, date: null, supersedes: [] }, quote = "Two official records disagree.", field = "disputed_requirement";
+  return Object.assign([{ ...base, id: c.doc, kind: "policy", status: "final", scope: "drive", removes: [], rules: [{ field, op: "==", value: true, text: c.rule.text ?? `${c.rule.field} ${c.rule.op} ${c.rule.value}` }] },
+    ...[[yes, true], [no, false]].map(([id, value]) => ({ ...base, id, kind: "student", status: "official", facts: [{ field, value, quote, needs: [] }] }))], { doubts: 1 });
 }
 
 async function extract(env, question, documents, only, start, third) {
   const errors = [];
   let neurons = 0, calls = 0;
   // Chat and hearsay can never count, so no model sees them: they get no chance to talk it into anything.
-  const heard = documents.filter(isHearsay), official = documents.filter((d) => !heard.includes(d));
+  const heard = documents.filter(isHearsay), official = documents.filter((d) => !heard.includes(d) && !longerName(strings({ ...d, id: "" }).join(" ").trim(), question, documents));
   const attempt = async (model, by = ALL_BY_MS) => {
     const left = start + by - Date.now();
     if (left < 1000) { errors.push(`${model}: no time left`); return null; }
@@ -358,7 +391,7 @@ async function extract(env, question, documents, only, start, third) {
   // A doubtful reading that still reaches the decision model's verdict doesn't need a second one.
   if (backup && best && best !== "slow" && best.docs.doubts) {
     const draft = finish({ ...best, docs: Object.assign(structuredClone([...best.docs]), { doubts: best.docs.doubts, missed: best.docs.missed }) });
-    if (decide(draft.docs, documents.map((d) => d.id)).decision === (await third)) return { ...draft, errors, neurons, calls };
+    if (decide(draft.docs, documents.map((d) => d.id)).decision === (await third)?.choice) return { ...draft, errors, neurons, calls };
   }
   if (backup && !sure(best === "slow" ? null : best)) {
     const second = attempt(backup, by(backup));
@@ -405,17 +438,17 @@ export async function read(env, question, documents, only) {
       if (r) return r;
     }
   };
-  const models = only ? [only] : [MODELS[0], ...(env.GEMINI_API_KEY ? GOOGLE : [])];
+  const models = only ? [only] : [CHECKER, MODELS[0], ...(env.GEMINI_API_KEY ? GOOGLE : [])];
   const ids = documents.map((d) => d.id), late = after(VERDICT_MS, null);
   const third = env.GEMINI_API_KEY ? Promise.race([verdict(env, question, documents), late.done]).catch((e) => { errors.push(`gemini-decision-2: ${e.message}`); return null; }).finally(late.cancel) : Promise.resolve(null);
   const reading = extract(env, question, documents, only, start, third);
   // When the reading and the decision model agree, the reading wins whatever the checker says, so nobody waits for the checker.
-  // Not for an unusual policy: the fixed fields can't hold all of it, so there the checker's proof is the better one.
-  const settled = Promise.all([reading, third]).then(([a, v]) => a.reader !== "code-only" && decide(a.docs, ids).decision === v && !unusual(a.docs, documents));
+  // Without a proof from the decision model, an unusual policy still waits: the checker's proof covers it better.
+  const settled = Promise.all([reading, third]).then(([a, v]) => a.reader !== "code-only" && decide(a.docs, ids).decision === v?.choice && (v.proof || !unusual(a.docs, documents)));
   const by = (m) => (m.startsWith("@cf/") ? CLOUDFLARE_BY_MS : GOOGLE_BY_MS), use = (text) => fromCheck(text, documents, question);
   const checking = firstOf(models, checkPrompt(question, documents), by, use, settled);
-  const a = await reading, verdictOf = await third;
-  const done = (r) => ({ ...r, errors: [...a.errors, ...errors], neurons: a.neurons + neurons, calls: a.calls + calls });
+  const a = await reading, { choice: verdictOf = null, proof } = (await third) || {};
+  const done = (r) => ({ ...r, proof: proof && decide(r.docs, ids).decision === verdictOf ? proof : undefined, errors: [...a.errors, ...errors], neurons: a.neurons + neurons, calls: a.calls + calls });
   if (await settled) return done(a);
   const checked = await checking;
   if (!checked) return done(a);
@@ -439,6 +472,11 @@ export async function read(env, question, documents, only) {
   const proven = two.decision === "insufficient_info" && gaps.length > 0 && two.checks.every((c) => c.state === "pass" || c.state === "missing") && gaps.every(settledByCode);
   if (unproven || proven) return done(a);
   if (one.decision === two.decision) return (await objection()) || done(unusual(a.docs, documents) ? b : a);
+  const split = verdictOf === "insufficient_info" && clash(one, two, documents);
+  if (split) return done({ ...b, docs: split, settled: "conflict" });
+  // Three different answers: the decision model has been the most reliable of the three, and it names its proof.
+  const own = proof && verdictOf !== one.decision && verdictOf !== two.decision && fromVerdict(verdictOf, proof, documents);
+  if (own) return done({ reader: "gemini-decision-2", docs: Object.assign([...own, ...hearsay], { doubts: 1 }), settled: "decision model" });
   const agrees = verdictOf === one.decision ? "A" : verdictOf === two.decision ? "B" : null;
   const ruling = agrees ? { value: agrees } : await firstOf([checked.model, ...models.filter((m) => m !== checked.model)], judgePrompt(question, documents, one, two), () => ALL_BY_MS, fromJudge);
   const pick = ruling?.value === "A" ? a : b; // unsettled: the plain-words check copes better with unfamiliar rules

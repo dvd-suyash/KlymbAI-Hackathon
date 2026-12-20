@@ -74,6 +74,7 @@ function render() {
   const focus = document.activeElement?.dataset?.k;
   const ids = current.documents.map((d) => d.id);
   const full = decide(docs, ids);
+  if (current.proof && JSON.stringify(docs) === JSON.stringify(current.docs)) full.evidence = current.proof;
   // With records pulled out, judge again using only what is left of the proof.
   const now = pulled.size ? judge(resolve(docs), full.evidence.filter((id) => !pulled.has(id))) : full;
   const readOf = (id) => docs.filter((d) => d.id === id);
@@ -158,7 +159,7 @@ $("own").addEventListener("submit", async (e) => {
     const res = await fetch("/api/context-war?trace", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ case_id: "own", question, documents }) });
     const out = await res.json().catch(() => { throw new Error("the server sent an unreadable reply"); });
     if (!res.ok) throw new Error(out.error);
-    load({ case_id: "own", question, documents, docs: out.trace.docs });
+    load({ case_id: "own", question, documents, docs: out.trace.docs, proof: out.trace.proof });
     msg.textContent = out.trace.reader === "code-only" ? "The AI reader is unavailable, so a simpler reader was used. It may miss unusual wording." : "";
     $("question").scrollIntoView({ block: "center" });
   } catch (err) { msg.textContent = `That didn’t work: ${err.message || "no reply from the server"}. Try again.`; }

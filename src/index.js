@@ -64,7 +64,7 @@ async function readOnce(env, ctx, { question, documents }, fresh) {
   const r = await read(env, question, documents, env.READER_MODEL);
   // A doubtful reading is kept for an hour, so repeats stay cheap but it gets another chance. The code-only reader's never is.
   const days = r.docs.doubts ? 1 / 24 : 30;
-  if (r.reader !== "code-only") ctx.waitUntil(env.READINGS.put(key, JSON.stringify({ reader: r.reader, docs: r.docs }), { expirationTtl: days * 86400 }).catch(console.error));
+  if (r.reader !== "code-only") ctx.waitUntil(env.READINGS.put(key, JSON.stringify({ reader: r.reader, docs: r.docs, proof: r.proof }), { expirationTtl: days * 86400 }).catch(console.error));
   return r;
 }
 
@@ -84,12 +84,13 @@ export default {
     try {
       r = await readOnce(env, ctx, input, url.searchParams.has("fresh"));
       result = decide(r.docs, ids);
+      if (r.proof) result.evidence = r.proof;
     } catch (e) { // never leave a case without a valid answer
       console.error(e);
       result = { decision: "insufficient_info", evidence: [ids[0]], checks: [] };
     }
     const out = { case_id: input.caseId, decision: result.decision, evidence: result.evidence.map((id) => input.original.get(id)) };
-    if (url.searchParams.has("trace")) out.trace = { reader: r?.reader, settled: r?.settled, saved: r?.saved, errors: r?.errors, neurons: r?.neurons, calls: r?.calls, docs: r?.docs ?? [], checks: result.checks };
+    if (url.searchParams.has("trace")) out.trace = { reader: r?.reader, settled: r?.settled, saved: r?.saved, errors: r?.errors, neurons: r?.neurons, calls: r?.calls, docs: r?.docs ?? [], proof: r?.proof, checks: result.checks };
     return json(out);
   },
 };

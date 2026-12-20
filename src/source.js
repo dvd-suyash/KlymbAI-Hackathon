@@ -42,8 +42,9 @@ function distance(a, b) {
 // "Pellex" for "Pellix", "Ananya" for "Anaya": the text has a near-miss of the name and never the name itself.
 export function lookalike(text, name) {
   const words = (name || "").toLowerCase().split(" ").filter((w) => w.length > 3), seen = text.match(/\b[A-Z][a-z]{3,}\b/g) || [];
-  if (!words.length || words.some((w) => new RegExp(`\\b${w.replace(/\W/g, "\\$&")}\\b`, "i").test(text))) return false;
-  return seen.some((s) => words.some((w) => distance(s.toLowerCase(), w) <= (w.length > 4 ? 2 : 1)));
+  // "Mistrel Motors" shares a word with "Mistral Motors", so only the words that are missing are compared.
+  const missing = words.filter((w) => !new RegExp(`\\b${w.replace(/\W/g, "\\$&")}\\b`, "i").test(text));
+  return seen.some((s) => !words.includes(s.toLowerCase()) && missing.some((w) => distance(s.toLowerCase(), w) <= (w.length > 4 ? 2 : 1)));
 }
 
 // "Official transcript, Tarini: ..." names someone, and it isn't the student. A record that names nobody may still be theirs.
@@ -61,9 +62,18 @@ export function otherDrive(text, question) {
     && named.every((n) => !(drive && n.toLowerCase().startsWith(drive.toLowerCase())) && !n.toLowerCase().split(" ").every((w) => asked.includes(w)));
 }
 
+// "Cindra Technologies drive policy" isn't Cindra's, as long as a policy for plain "Cindra" is there too.
+export function longerName(text, question, documents) {
+  const { drive } = target(question);
+  if (!drive) return false;
+  const name = drive.replace(/[^\w ]/g, "\\$&"), own = new RegExp(`^\\W*${name}\\s+(?![A-Z])[^:]*\\bpolicy\\b`), longer = new RegExp(`^\\W*${name}\\s+[A-Z]\\w+[^:]*\\bpolicy\\b`);
+  return longer.test(text) && !/^\W*[^:]*?\b(Campus|Placement|Drive|Recruitment|Final|Policy|Internship|General|Official)\b/.test(text.slice(0, text.indexOf("olicy") - 1)) && documents.some((d) => own.test(strings({ ...d, id: "" }).join(" ").trim()) && !isHearsay(d) && !/\bdraft\b/i.test(strings({ ...d, id: "" }).join(" ").split(":")[0]));
+}
+
 // "Brenna internship policy" says nothing about Brenna's placement drive, as long as that drive has a policy of its own.
 const INTERNSHIP = /^[^:]*\bintern(ship)?s?\b[^:]*\bpolicy\b[^:]*:/i;
 export function otherProgramme(text, question, documents) {
+  if (longerName(text, question, documents)) return true;
   const { drive } = target(question), policy = (t) => drive && mentions(t, drive) && /^[^:]*\bpolicy\b[^:]*:/i.test(t) && !/^\W*draft\b/i.test(t);
   return !/\bintern/i.test(question) && policy(text) && INTERNSHIP.test(text) && !/^[^:]*\b(placements?|full-time)\b/i.test(text)
     && documents.some((d) => { const t = strings({ ...d, id: "" }).join(" ").trim(); return policy(t) && !INTERNSHIP.test(t) && !isHearsay(d); });
