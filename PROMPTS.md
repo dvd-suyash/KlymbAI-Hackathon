@@ -212,6 +212,10 @@ How this entry was steered, tested and revised. Built on 19 and 20 December 2026
    > think of more stuff that will make it look not very static.
 
    The AI added four things that respond to the visitor: a CGPA slider that re-stamps the verdict as it crosses the cutoff, slips that are dealt onto the folder, rules that lift the records behind them, and a live timer while a case is read. All movement is off for visitors who ask their device for less motion.
+54. **8:20 PM**
+   > it should looks extremely professional, non-vibecoded and also very very industry ready.
+
+   The AI replaced slogans with plain wording and added a header with links and a footer. Checking the live page had also shown one answer taking 21.8 seconds: a model was stuck, and the app kept waiting for it after its backup had answered. In a simulated repeat, the fix cut that from 21.5 to 11.0 seconds.
 
 Four messages are left out: two at my choice, and two because they contained Gemini keys. Short check-ins, such as "is it started?", and a few questions about allowances and Cloudflare's reset aren't listed. The second key message, at about 11:08 PM, gave the AI a key from a separate project. It now serves the live app in place of the first key, and it allowed the full retest below.
 
@@ -431,7 +435,7 @@ On the same 19 packets, the new version averaged 99.4 with all verdicts right, a
 
 ## Results and what is still unproven
 
-The first two rows are for the version now deployed; only the page's look changed after the second one was measured. The others are earlier versions, kept for the record.
+The first two rows are for the version now deployed; after the second one was measured, only the page's look and how long the app waits for a stuck model changed. The others are earlier versions, kept for the record.
 
 | Check | Result |
 |---|---|

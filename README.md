@@ -5,7 +5,7 @@ An entry for **Problem 1, Context War** (Klymb Vibe Code Hackathon).
 Given a question and a packet of records, it decides whether a student qualifies for a campus drive and cites the fewest records that prove it. On the page you can pull out a cited record, or edit a fact, and watch the verdict change.
 
 - Live: https://context-war.suyashdwivedi.workers.dev
-- Deployed commit: `83217ba` (later commits change only this README and the AI-usage log)
+- Deployed commit: `5b7d78d` (later commits change only this README and the AI-usage log)
 
 ## How it works
 
@@ -20,7 +20,7 @@ Given a question and a packet of records, it decides whether a student qualifies
    - If all three differ, the decision model's verdict and proof are used. If one reading passes the student, one fails them and the decision model says it is unresolved, both conflicting records are shown.
 4. **Decide and prove (code).** The engine (`public/engine.js`) applies corrections, replacements, withdrawals and waivers, then the rules. One proven failure is enough for `ineligible`; otherwise any gap or conflict gives `insufficient_info`. For `eligible` and `ineligible` it cites the records the decision model marked as needed, when that model agrees with the verdict. Otherwise the engine finds the smallest set that still proves the verdict.
 
-**When something fails.** Reader: Gemini 3.5 Flash-Lite, then Gemma 4 26B on Cloudflare. Checker: Gemma, then the Gemini models. A backup starts at once after a failure, or after 8 seconds if a model is only slow. If every model fails, a simple code-only reader answers; it understands only plainly worded CGPA and backlog records. Whatever hangs, the API stops waiting after 25 seconds; the organisers allow 30.
+**When something fails.** Reader: Gemini 3.5 Flash-Lite, then Gemma 4 26B on Cloudflare. Checker: Gemma, then the Gemini models. A backup starts at once after a failure, or after 8 seconds if a model is only slow. Once a backup reader has answered, a stuck one gets 3 more seconds at most. If every model fails, a simple code-only reader answers; it understands only plainly worded CGPA and backlog records. Whatever hangs, the API stops waiting after 25 seconds; the organisers allow 30.
 
 A reading is saved for up to 30 days (an hour if it looked doubtful), so sending the identical question and records again uses no AI. `?fresh` skips the saved copy. The sample cases on the page never call a model.
 
