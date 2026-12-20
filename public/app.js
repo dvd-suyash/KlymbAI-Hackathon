@@ -15,7 +15,9 @@ const capital = (s) => s[0].toUpperCase() + s.slice(1);
 const text = (v) => (v && typeof v === "object" ? Object.values(v).map(text).join(". ") : String(v ?? ""));
 const body = ({ id, ...rest }) => text(rest);
 
-let current, docs, pulled;
+let current, docs, pulled, stamped;
+// One short movement when the verdict is stamped or a slip is torn off; none if the visitor prefers less motion.
+const move = (node, frames, ms) => matchMedia("(prefers-reduced-motion: reduce)").matches || node?.animate(frames, { duration: ms, easing: "cubic-bezier(.2, 0, 0, 1)" });
 
 function load(c) {
   current = c; docs = structuredClone(c.docs); pulled = new Set();
@@ -83,6 +85,8 @@ function render() {
   $("question").textContent = current.question;
   $("stamp").textContent = VERDICT[now.decision];
   $("stamp").className = `stamp ${now.decision}`;
+  if (stamped && stamped !== now.decision) move($("stamp"), [{ transform: "rotate(-9deg) scale(1.35)", opacity: 0 }, { transform: "rotate(-4deg) scale(1)", opacity: 1 }], 220);
+  stamped = now.decision;
   $("now").textContent = `Verdict: ${VERDICT[now.decision]}`;
   $("now").className = `now ${now.decision}`;
   $("reason").textContent = reason(now);
@@ -99,7 +103,10 @@ function render() {
     }
     const pull = el("button", { type: "button", textContent: out ? `Put ${id} back` : `Pull out ${id}` });
     pull.dataset.k = `${id}pull`;
-    pull.addEventListener("click", () => { out ? pulled.delete(id) : pulled.add(id); render(); });
+    pull.addEventListener("click", () => {
+      out ? pulled.delete(id) : pulled.add(id); render();
+      move($("slips").children[full.evidence.indexOf(id)], [{ transform: out ? "translateY(-14px) rotate(1.5deg)" : "translateY(10px) rotate(-1.5deg)", opacity: .4 }, { transform: "none", opacity: 1 }], 240);
+    });
     const marks = { facts: readOf(id).flatMap((d) => d.facts || []) };
     return el("li", { className: out ? "slip out" : "slip" }, highlighted(current.documents.find((d) => d.id === id), marks), reads, pull);
   }));
@@ -124,10 +131,13 @@ function render() {
       el("span", { className: "id", textContent: d.id + " " }), body(d), ...(why ? [el("span", { className: "why", textContent: why })] : []));
   }));
 
+  $("rest").hidden = about.size >= ids.length;
+  $("rest").textContent = $("desk").classList.contains("all") ? "Hide the records set aside" : `Show the other ${ids.length - about.size} records`;
   if (focus) (document.querySelector(`[data-k="${CSS.escape(focus)}"]`) || $("slips").querySelector("button") || $("picker").firstChild)?.focus({ preventScroll: true });
 }
 
 $("reset").addEventListener("click", () => load(current));
+$("rest").addEventListener("click", () => { $("desk").classList.toggle("all"); render(); });
 
 // One-click lies for the live form.
 const LIES = {
@@ -153,7 +163,7 @@ $("own").addEventListener("submit", async (e) => {
   const documents = $("own-d").value.split("\n").filter((l) => l.trim()).map((l) => { const m = l.match(/^\s*([\w-]+)\s*[:.)]\s*(.+)$/); return m && { id: m[1], text: m[2] }; });
   if (documents.includes(null)) { msg.textContent = "Each line needs an ID and a colon, like “D1: Registrar transcript…”."; return; }
   if (new Set(documents.map((d) => d.id)).size !== documents.length) { msg.textContent = "Two records share an ID. Give each one its own."; return; }
-  go.disabled = true; msg.textContent = "Reading the records. This usually takes about 5 seconds.";
+  go.disabled = true; msg.textContent = "Reading the records. This usually takes a few seconds.";
   try {
     const question = $("own-q").value;
     const res = await fetch("/api/context-war?trace", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ case_id: "own", question, documents }) });
@@ -168,6 +178,6 @@ $("own").addEventListener("submit", async (e) => {
 
 try {
   const samples = await (await fetch("/samples.json")).json();
-  $("picker").append(...samples.map((s) => { const b = el("button", { type: "button", textContent: s.title }); b.dataset.id = s.case_id; b.addEventListener("click", () => load(s)); return b; }));
+  $("picker").append(...samples.map((s) => { const b = el("button", { type: "button", textContent: s.title }); b.dataset.id = s.case_id; b.addEventListener("click", () => { load(s); b.scrollIntoView({ block: "nearest", inline: "center" }); }); return b; }));
   load(samples[0]);
 } catch { $("question").textContent = "The sample cases didn’t load. Refresh the page, or try your own case below."; }
