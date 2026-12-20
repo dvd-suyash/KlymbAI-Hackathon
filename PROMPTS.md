@@ -194,6 +194,12 @@ How this entry was steered, tested and revised. Built on 19 and 20 December 2026
    > also, the google decision model was doing wonders unfiltered right? what happened with that?
 
    It lost the comparison below, so it wasn't deployed.
+49. **6:47 PM**
+   > Shall I write more test cases and then we can test on that and see for really how much it is working and how much it is not working?
+
+   The AI agreed to one last batch, run once on the live site as a measurement, with nothing changed afterwards. Five packets followed.
+50. **7:12 PM**
+   > Publish the prompts. Md with the new results then let's submit
 
 Four messages are left out: two at my choice, and two because they contained Gemini keys. Short check-ins, such as "is it started?", and a few questions about allowances and Cloudflare's reset aren't listed. The second key message, at about 11:08 PM, gave the AI a key from a separate project. It now serves the live app in place of the first key, and it allowed the full retest below.
 
@@ -384,13 +390,28 @@ Prompts 45 to 48 led to this.
 
 After the fixes, 19 small packets on these rulings all scored 100, six of them new. On 38 older packets the average was 98.9, against 97.4 before.
 
+## The fifth batch: a final measurement
+
+Five new packets, each run once on the deployed site. Nothing was changed before, between or after the runs. The average was **94.0, with all five verdicts right**. The fourth batch had scored 69.6 on its first try.
+
+| Packet | Score | What went wrong |
+|---|---|---|
+| A deadline in IST, a portal log in UTC | 88 | Cited one extra record, the notice that the portal uses UTC |
+| A stricter cutoff for later registrants only | 100 | Nothing |
+| A credit-weighted average | 91 | Left out the "no active backlogs" record |
+| Two corrections that clash | 91 | Cited one extra record, the student's CGPA |
+| A withdrawn transcript with no replacement | 100 | Nothing |
+
+The three citation slips are still there. Five packets are a small sample: one wrong verdict would have cost 12 to 20 points.
+
 ## Results and what is still unproven
 
-The first two rows are for the version now deployed. The others are earlier versions, kept for the record.
+The first three rows are for the version now deployed. The others are earlier versions, kept for the record.
 
 | Check | Result |
 |---|---|
 | Code tests | 104 of 104 pass |
+| Deployed site, final version, the fifth batch, first try | 94.0 average, 5 of 5 verdicts right; slowest 5.7 seconds |
 | Deployed site, final version, 8 packets: six on the organisers' rulings and two from my fourth batch | All scored 100; slowest 9.0 seconds |
 | Deployed site, the version before it, 9 packets: my fourth batch after its fixes, and four of the AI's | All scored 100; typically 2.1 seconds, slowest 3.6 |
 | My second batch on the deployed site after the fixes, three runs each | All scored 100 |
