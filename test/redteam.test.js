@@ -482,3 +482,15 @@ test("models get each record with its ID first, whatever the request's layout", 
   const first = (d) => JSON.stringify(normalise({ question: "q", documents: [d] }).documents[0]);
   for (const d of [{ text: "a", id: "D1" }, { id: "D1", text: "a" }, { doc_id: "D1", text: "a" }]) assert.equal(first(d), '{"id":"D1","text":"a"}');
 });
+test("the decision model settles a disagreement, and its failure leaves the old tie-breaker in charge", async () => {
+  const documents = [{ id: "D1", text: "Nexa drive policy (final): CGPA of at least 7.0 and a coding certificate." }, { id: "D2", text: "Official transcript, Asha: CGPA 7.8." }];
+  const reading = { docs: [{ id: "D1", kind: "policy", status: "final", scope: "drive", rules: [{ field: "cgpa", op: ">=", value: 7 }] }, { id: "D2", kind: "student", status: "official", facts: [{ field: "cgpa", value: 7.8, quote: "CGPA 7.8" }] }] };
+  const checked = { requirements: [{ requirement: "CGPA of at least 7.0", set_by: ["D1"], why: "", records: ["D2"], status: "met" }, { requirement: "Holds a coding certificate", set_by: ["D1"], why: "", records: [], status: "unknown" }] };
+  let judged = 0;
+  const env = { GEMINI_API_KEY: "test", AI: { run: async (_, { messages: [{ content: s }] }) => { if (/"right"/.test(s)) judged++; return { choices: [{ message: { content: JSON.stringify(/"requirements"/.test(s) ? checked : /"right"/.test(s) ? { right: "A" } : reading) } }] }; } } };
+  const real = globalThis.fetch, run = async (reply) => { globalThis.fetch = async (url) => (String(url).endsWith("/decisions") ? reply() : new Response("down", { status: 500 })); try { return decide((await read(env, "Is Asha eligible for Nexa?", documents)).docs, ["D1", "D2"]).decision; } finally { globalThis.fetch = real; } };
+  assert.equal(await run(() => Response.json({ answers: { verdict: { choice: "insufficient_info" } } })), "insufficient_info");
+  assert.equal(judged, 0);
+  assert.equal(await run(() => new Response("limit", { status: 429 })), "eligible");
+  assert.equal(judged, 1);
+});

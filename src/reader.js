@@ -294,10 +294,25 @@ async function readWithModel(env, model, question, documents) {
 
 // The organisers allow 30 seconds per request. Each reader must finish by these times, counted from the start.
 const CLOUDFLARE_BY_MS = 17000, GOOGLE_BY_MS = 21500, ALL_BY_MS = 25000;
+const VERDICT_MS = 6000;
 const HEDGE_MS = 8000; // after this, start the second model too and take whichever answers first
 function after(ms, value) {
   let timer;
   return { done: new Promise((resolve) => { timer = setTimeout(() => resolve(value), ms); }), cancel: () => clearTimeout(timer) };
+}
+
+// Google's decision model only picks from a list: no text and no citations. It settles which reading to trust.
+async function verdict(env, question, documents) {
+  const res = await fetch("https://generativelanguage.googleapis.com/v1beta/decisions", {
+    method: "POST", signal: AbortSignal.timeout(VERDICT_MS),
+    headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
+    body: JSON.stringify({ model: "gemini-decision-2", input: checkPrompt(question, documents)[1], questions: { verdict: {
+      type: "choice", instructions: "Going only by the final policy and official records, what is the correct decision for this student and this drive?",
+      criteria: { eligible: "Official records prove every requirement is met.", ineligible: "An official record proves at least one requirement fails.", insufficient_info: "Proof of a requirement is missing, or two official records conflict with no correction." },
+    } } }),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()).answers.verdict.choice;
 }
 
 async function extract(env, question, documents, only, start) {
@@ -374,9 +389,11 @@ export async function read(env, question, documents, only) {
     }
   };
   const models = only ? [only] : [MODELS[0], ...(env.GEMINI_API_KEY ? GOOGLE : [])];
-  const [a, checked] = await Promise.all([
+  const late = after(VERDICT_MS, null);
+  const [a, checked, third] = await Promise.all([
     extract(env, question, documents, only, start),
     firstOf(models, checkPrompt(question, documents), (m) => (m.startsWith("@cf/") ? CLOUDFLARE_BY_MS : GOOGLE_BY_MS), (text) => fromCheck(text, documents)),
+    env.GEMINI_API_KEY ? Promise.race([verdict(env, question, documents), late.done]).catch((e) => { errors.push(`gemini-decision-2: ${e.message}`); return null; }).finally(late.cancel) : null,
   ]);
   const done = (r) => ({ ...r, errors: [...a.errors, ...errors], neurons: a.neurons + neurons, calls: a.calls + calls });
   if (!checked) return done(a);
@@ -394,7 +411,8 @@ export async function read(env, question, documents, only) {
   const gaps = two.checks.filter((c) => c.state === "missing");
   const proven = two.decision === "insufficient_info" && gaps.length > 0 && two.checks.every((c) => c.state === "pass" || c.state === "missing") && gaps.every(settledByCode);
   if (one.decision === two.decision || unproven || proven) return done(a);
-  const ruling = await firstOf([checked.model, ...models.filter((m) => m !== checked.model)], judgePrompt(question, documents, one, two), () => ALL_BY_MS, fromJudge);
+  const agrees = third === one.decision ? "A" : third === two.decision ? "B" : null;
+  const ruling = agrees ? { value: agrees } : await firstOf([checked.model, ...models.filter((m) => m !== checked.model)], judgePrompt(question, documents, one, two), () => ALL_BY_MS, fromJudge);
   const pick = ruling?.value === "A" ? a : b; // unsettled: the plain-words check copes better with unfamiliar rules
   pick.docs.doubts = Math.max(pick.docs.doubts || 0, 1);
   return done({ ...pick, settled: ruling?.value ?? "B by default" });
