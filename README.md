@@ -5,7 +5,7 @@ An entry for **Problem 1, Context War** (Klymb Vibe Code Hackathon).
 Given a question and a packet of records, it decides whether a student qualifies for a campus drive and cites the fewest records that prove it. On the page, red tape ties the verdict to the records that prove it. Pull one out and the tape breaks; edit a fact and the verdict is stamped again.
 
 - Live: https://context-war.suyashdwivedi.workers.dev
-- Deployed commit: `7f45fc5` (later commits change only this README and the AI-usage log)
+- Deployed commit: `143faff` (later commits change only this README and the AI-usage log)
 
 ## How it works
 
