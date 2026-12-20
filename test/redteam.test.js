@@ -502,3 +502,22 @@ test("drafts and other programmes are never asked for, so they can't count as mi
   const out = parse(JSON.stringify({ docs: [{ id: "D3", kind: "policy", status: "final", scope: "drive", rules: [{ field: "cgpa", op: ">=", value: 7 }] }] }), documents, "Does Pranav qualify for the Brenna campus placement drive?");
   assert.equal(out.missed, 0);
 });
+test("when the reader and the decision model agree, the checker isn't waited for and no backup checker runs", async (c) => {
+  const asked = [];
+  const google = (verdict) => async (url, { body }) => {
+    const b = JSON.parse(body);
+    if (String(url).endsWith("/decisions")) return new Response(JSON.stringify({ answers: { verdict: { choice: verdict } } }));
+    asked.push(isCheck(b) ? "check" : "read");
+    return isCheck(b) ? new Response("busy", { status: 503 }) : new Response(modelReply(GOOD));
+  };
+  const spy = c.mock.method(globalThis, "fetch", google("eligible"));
+  const agreed = await setup(async () => { throw new Error("4006: used up"); }).ask();
+  assert.deepEqual([agreed.decision, asked.join()], ["eligible", "read"]);
+  const hung = setup(() => new Promise(() => {})), start = Date.now();
+  assert.equal((await hung.ask()).decision, "eligible");
+  assert.ok(Date.now() - start < 1000);
+  asked.length = 0;
+  spy.mock.mockImplementation(google("ineligible"));
+  await setup(async () => { throw new Error("4006: used up"); }).ask();
+  assert.ok(asked.includes("check"), "a disagreement still brings in the backup checkers");
+});

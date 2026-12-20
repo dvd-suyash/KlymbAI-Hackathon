@@ -319,22 +319,33 @@ async function verdict(env, question, documents) {
   return (await res.json()).answers.verdict.choice;
 }
 
-async function extract(env, question, documents, only, start) {
+async function extract(env, question, documents, only, start, third) {
   const errors = [];
   let neurons = 0, calls = 0;
   // Chat and hearsay can never count, so no model sees them: they get no chance to talk it into anything.
   const heard = documents.filter(isHearsay), official = documents.filter((d) => !heard.includes(d));
-  const attempt = async (model, by = ALL_BY_MS, records = official) => {
+  const attempt = async (model, by = ALL_BY_MS) => {
     const left = start + by - Date.now();
     if (left < 1000) { errors.push(`${model}: no time left`); return null; }
     calls++;
     const limit = after(left, null);
     try {
-      const r = await Promise.race([readWithModel(env, model, question, records), limit.done]);
+      const r = await Promise.race([readWithModel(env, model, question, official), limit.done]);
       if (!r) throw new Error(`no answer in ${Math.round(left / 1000)}s`);
       neurons += r.neurons;
       return { reader: model, docs: r.docs };
     } catch (e) { errors.push(`${model}: ${e.message}`); return null; } finally { limit.cancel(); }
+  };
+  const finish = (best) => {
+    // Still skipping one about the student? Plain code reads that record, so a conflict can't go unnoticed.
+    if (best?.docs.missed) best.docs.push(...readWithCode(question, official).filter((d) => d.kind === "student" && !best.docs.some((x) => x.id === d.id)));
+    // No policy read at all? Take the plain reading of it, or the policy would go uncited.
+    if (best && !best.docs.some((d) => d.rules?.length)) best.docs.push(...readWithCode(question, official).filter((d) => d.rules?.length && !best.docs.some((x) => x.id === d.id)));
+    if (best) best.docs.push(...heard.map(({ id }) => ({ id, kind: "student", status: "unofficial", supersedes: [], facts: [] }))); // listed so the page can say why they don't count
+    best ||= { reader: "code-only", docs: readWithCode(question, documents) };
+    settle(best.docs, documents, question);
+    applyLimits(best.docs, documents);
+    return best;
   };
   const sure = (r) => r && !r.docs.doubts;
   // Gemini reads best and fastest. Cloudflare's Gemma checks (see read), so each allowance pays for one call per case.
@@ -344,6 +355,11 @@ async function extract(env, question, documents, only, start) {
   const first = attempt(main, only ? ALL_BY_MS : by(main)), slow = after(HEDGE_MS, "slow");
   let best = await (backup ? Promise.race([first, slow.done]) : first);
   slow.cancel();
+  // A doubtful reading that still reaches the decision model's verdict doesn't need a second one.
+  if (backup && best && best !== "slow" && best.docs.doubts) {
+    const draft = finish({ ...best, docs: Object.assign(structuredClone([...best.docs]), { doubts: best.docs.doubts, missed: best.docs.missed }) });
+    if (decide(draft.docs, documents.map((d) => d.id)).decision === (await third)) return { ...draft, errors, neurons, calls };
+  }
   if (backup && !sure(best === "slow" ? null : best)) {
     const second = attempt(backup, by(backup));
     const early = best === "slow" ? await Promise.race([first, second]) : null;
@@ -351,14 +367,7 @@ async function extract(env, question, documents, only, start) {
     else best = (await Promise.all([first, second])).filter(Boolean).sort((a, b) => a.docs.doubts - b.docs.doubts)[0];
   }
   if (!best && last) best = await attempt(last);
-  // Still skipping one about the student? Plain code reads that record, so a conflict can't go unnoticed.
-  if (best?.docs.missed) best.docs.push(...readWithCode(question, official).filter((d) => d.kind === "student" && !best.docs.some((x) => x.id === d.id)));
-  // No policy read at all? Take the plain reading of it, or the policy would go uncited.
-  if (best && !best.docs.some((d) => d.rules?.length)) best.docs.push(...readWithCode(question, official).filter((d) => d.rules?.length && !best.docs.some((x) => x.id === d.id)));
-  if (best) best.docs.push(...heard.map(({ id }) => ({ id, kind: "student", status: "unofficial", supersedes: [], facts: [] }))); // listed so the page can say why they don't count
-  best ||= { reader: "code-only", docs: readWithCode(question, documents) };
-  settle(best.docs, documents, question);
-  applyLimits(best.docs, documents);
+  best = finish(best);
   return { ...best, errors, neurons, calls };
 }
 
@@ -378,9 +387,14 @@ export async function read(env, question, documents, only) {
     } catch (e) { errors.push(`${model} check: ${e.message}`); return null; } finally { limit.cancel(); }
   };
   // If a model fails, the next starts at once. If it is only slow, the next starts beside it and the first usable reply wins.
-  const firstOf = async (models, prompt, by, use) => {
+  const firstOf = async (models, prompt, by, use, unneeded) => {
     const waiting = [...models], running = new Set();
     for (;;) {
+      if (unneeded && waiting.length && waiting.length < models.length) { // a backup costs a request, so first see whether the answer is settled
+        const late = after(Math.max(start + HEDGE_MS - Date.now(), 0), false), skip = await Promise.race([unneeded, late.done]);
+        late.cancel();
+        if (skip) return null;
+      }
       const model = waiting.shift(), left = model ? start + by(model) - Date.now() : 0;
       if (model && left < 2000) continue;
       if (model) { const p = tryOne(model, prompt, left, use).then((r) => (running.delete(p), r)); running.add(p); }
@@ -392,15 +406,18 @@ export async function read(env, question, documents, only) {
     }
   };
   const models = only ? [only] : [MODELS[0], ...(env.GEMINI_API_KEY ? GOOGLE : [])];
-  const late = after(VERDICT_MS, null);
-  const [a, checked, third] = await Promise.all([
-    extract(env, question, documents, only, start),
-    firstOf(models, checkPrompt(question, documents), (m) => (m.startsWith("@cf/") ? CLOUDFLARE_BY_MS : GOOGLE_BY_MS), (text) => fromCheck(text, documents)),
-    env.GEMINI_API_KEY ? Promise.race([verdict(env, question, documents), late.done]).catch((e) => { errors.push(`gemini-decision-2: ${e.message}`); return null; }).finally(late.cancel) : null,
-  ]);
+  const ids = documents.map((d) => d.id), late = after(VERDICT_MS, null);
+  const third = env.GEMINI_API_KEY ? Promise.race([verdict(env, question, documents), late.done]).catch((e) => { errors.push(`gemini-decision-2: ${e.message}`); return null; }).finally(late.cancel) : Promise.resolve(null);
+  const reading = extract(env, question, documents, only, start, third);
+  // When the reading and the decision model agree, the reading wins whatever the checker says, so nobody waits for the checker.
+  const settled = Promise.all([reading, third]).then(([a, v]) => a.reader !== "code-only" && decide(a.docs, ids).decision === v);
+  const checking = firstOf(models, checkPrompt(question, documents), (m) => (m.startsWith("@cf/") ? CLOUDFLARE_BY_MS : GOOGLE_BY_MS), (text) => fromCheck(text, documents), settled);
+  const a = await reading, verdictOf = await third;
   const done = (r) => ({ ...r, errors: [...a.errors, ...errors], neurons: a.neurons + neurons, calls: a.calls + calls });
+  if (await settled) return done(a);
+  const checked = await checking;
   if (!checked) return done(a);
-  const ids = documents.map((d) => d.id), b = { reader: checked.model, docs: checked.value };
+  const b = { reader: checked.model, docs: checked.value };
   b.docs.push(...documents.filter((d) => isHearsay(d)).map(({ id }) => ({ id, kind: "student", status: "unofficial", supersedes: [], facts: [] })));
   if (a.reader === "code-only") return done(b);
   const one = decide(a.docs, ids), two = decide(b.docs, ids);
@@ -414,7 +431,7 @@ export async function read(env, question, documents, only) {
   const gaps = two.checks.filter((c) => c.state === "missing");
   const proven = two.decision === "insufficient_info" && gaps.length > 0 && two.checks.every((c) => c.state === "pass" || c.state === "missing") && gaps.every(settledByCode);
   if (one.decision === two.decision || unproven || proven) return done(a);
-  const agrees = third === one.decision ? "A" : third === two.decision ? "B" : null;
+  const agrees = verdictOf === one.decision ? "A" : verdictOf === two.decision ? "B" : null;
   const ruling = agrees ? { value: agrees } : await firstOf([checked.model, ...models.filter((m) => m !== checked.model)], judgePrompt(question, documents, one, two), () => ALL_BY_MS, fromJudge);
   const pick = ruling?.value === "A" ? a : b; // unsettled: the plain-words check copes better with unfamiliar rules
   pick.docs.doubts = Math.max(pick.docs.doubts || 0, 1);
