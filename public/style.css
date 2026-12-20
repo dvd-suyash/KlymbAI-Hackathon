@@ -1,7 +1,8 @@
 @font-face { font-family: Anek; src: url(/anek-latin.woff2) format("woff2"); font-weight: 100 800; font-stretch: 75% 125%; font-display: swap; }
-/* A placement office's case file: a green folder, paper slips that tear off along a perforation, and a violet ink pad. */
+/* A placement office's case file: a green cover, paper slips that tear off along a perforation, a violet ink pad, and the
+   red tape that ties the records to the verdict. */
 :root {
-  --desk: #dde6da; --line: #a9bba6; --folder: #21483a; --folder-edge: #17352a; --on-folder: #eaf2e6;
+  --desk: #dde6da; --line: #a9bba6; --folder: #21483a; --folder-edge: #17352a; --tape: #d8412f; --hole: 1.375rem; --on-folder: #eaf2e6;
   --paper: #fbfcf8; --ink: #1c2620; --soft: #46544b;
   --stamp: #4a2c8f; --stamp-dark: #38206f; --fail: #a3211b; --pass: #1c6342; --mark: #e2d8fa;
   --s1: .5rem; --s2: 1rem; --s3: 1.5rem; --s4: 2.5rem; --s5: clamp(4rem, 8vw, 6.5rem);
@@ -11,14 +12,17 @@
 * { box-sizing: border-box; margin: 0; }
 body { background: var(--desk); color: var(--ink); font: 400 1.0625rem/1.5 Anek, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
 header, main, footer { max-width: 84rem; margin-inline: auto; padding-inline: clamp(1rem, 4vw, 3rem); }
-header { padding-block: var(--s3) var(--s4); }
-.bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 var(--s3); margin-bottom: var(--s4); padding-bottom: .5rem; border-bottom: 1px solid var(--line); }
-.name { font-weight: 700; font-stretch: 110%; color: var(--stamp); }
+/* The cover and the open folder run edge to edge. */
+header, .case, .tabs { box-shadow: 0 0 0 100vmax var(--folder-edge); clip-path: inset(-1px -100vmax 0); }
+header { padding-block: var(--s2) var(--s4); background: var(--folder-edge); color: var(--on-folder); }
+.bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 var(--s3); margin-bottom: var(--s4); padding-bottom: .5rem; border-bottom: 1px solid #3d6554; }
+.name { font-weight: 700; font-stretch: 110%; color: #fff; }
 .bar nav { display: flex; flex-wrap: wrap; gap: 0 clamp(1rem, 2vw, 1.75rem); }
-.bar nav a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--ink); text-decoration: none; white-space: nowrap; }
-@media (hover: hover) { .bar nav a:hover { color: var(--stamp); text-decoration: underline; } }
+.bar nav a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--on-folder); text-decoration: none; white-space: nowrap; }
+header :focus-visible, .tabs :focus-visible { outline-color: #cdbcf7; }
+@media (hover: hover) { .bar nav a:hover { color: #fff; text-decoration: underline; } }
 h2[id], h3[id] { scroll-margin-top: var(--s3); }
-h1 { font-size: clamp(2.6rem, 6.4vw, 5.25rem); line-height: .96; font-weight: 750; font-stretch: 76%; letter-spacing: -.02em; max-width: 18ch; text-wrap: balance; }
+h1 { font-size: clamp(2.7rem, 7vw, 5.9rem); line-height: .92; font-weight: 750; font-stretch: 76%; letter-spacing: -.02em; max-width: 18ch; text-wrap: balance; }
 h2 { font-size: clamp(1.6rem, 2.6vw, 2.1rem); line-height: 1.12; font-weight: 650; font-stretch: 85%; text-wrap: balance; }
 h3 { font-size: 1.15rem; font-weight: 650; margin-bottom: var(--s2); }
 .lede { max-width: 52ch; margin-top: var(--s3); font-size: 1.175rem; }
@@ -36,14 +40,21 @@ button:disabled { opacity: .6; cursor: wait; }
 /* File tabs: the open one is part of the folder. */
 .tabs { display: flex; gap: .25rem; margin-inline: calc(-1 * clamp(1rem, 4vw, 3rem)); padding: 4px clamp(1rem, 4vw, 3rem) 0; overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
-.tabs button { flex: none; border: 0; border-radius: 8px 8px 0 0; padding: .5rem 1.1rem; background: #c3d2bf; color: var(--ink); }
+.tabs button { flex: none; border: 0; border-radius: 8px 8px 0 0; padding: .5rem 1.1rem; background: #35604f; color: var(--on-folder); }
 .tabs button[aria-pressed=true] { background: var(--folder); color: var(--on-folder); }
-@media (hover: hover) { .tabs button:not([aria-pressed=true]):hover { background: #b2c5ae; } }
-.case { display: grid; gap: var(--s3) var(--pad); background: var(--folder); color: var(--on-folder); padding: var(--pad); border-radius: 0 0 6px 6px; box-shadow: inset 0 -6px 0 var(--folder-edge); padding-bottom: calc(var(--pad) + 6px); }
+@media (hover: hover) { .tabs button:not([aria-pressed=true]):hover { background: #44715f; } }
+.tabs { background: var(--folder-edge); }
+.case { position: relative; display: grid; gap: var(--s3) var(--pad); background: var(--folder); color: var(--on-folder); padding: var(--pad) 0 var(--s4); box-shadow: 0 0 0 100vmax var(--folder); }
+.tape { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: none; stroke-linecap: round; }
+#tape { z-index: 1; }
+.tape .cord { stroke: var(--tape); stroke-width: 5; filter: drop-shadow(0 2px 1px #0006); }
+.tape .twist { stroke: #f7a08f; stroke-width: 1.5; stroke-dasharray: 3 6; }
 .case > *, .own > *, .how > * { min-width: 0; }
 
 .sheet, .slip { background: var(--paper); color: var(--ink); border-radius: 2px; box-shadow: 0 1px 1px #0004, 0 10px 18px -10px #000a; }
 .sheet { padding: clamp(1.25rem, 2.2vw, 2rem); align-self: start; }
+.case .sheet, .slip:not(.out) { --at: var(--hole); background: radial-gradient(circle at var(--at) var(--hole), var(--folder) .4rem, #0003 .42rem, var(--paper) .48rem); }
+.case .sheet { --at: calc(100% - var(--hole)); padding-top: 2.6rem; }
 .sheet h2 { font-size: clamp(1.5rem, 2.2vw, 1.9rem); }
 .stamp { display: inline-block; margin-block: var(--s3) var(--s2); padding: .5rem .9rem .3rem; border: 5px double currentColor; border-radius: 5px; color: var(--stamp); font-size: clamp(2.1rem, 3.6vw, 2.9rem); line-height: .95; font-weight: 800; font-stretch: 75%; transform: rotate(-4deg); transform-origin: 30% 50%; }
 .stamp.insufficient_info { max-width: 6.6em; font-size: clamp(1.8rem, 3vw, 2.3rem); }
@@ -53,13 +64,12 @@ button:disabled { opacity: .6; cursor: wait; }
 .checks li { display: flex; justify-content: space-between; gap: var(--s2); padding-block: .5rem; border-top: 1px solid var(--line); line-height: 1.3; }
 .checks b { font-weight: 650; white-space: nowrap; } .checks .pass b { color: var(--pass); } .checks .fail b { color: var(--fail); }
 #reset { margin-top: var(--s2); width: 100%; }
-.now { position: sticky; top: 0; z-index: 1; margin: 0 calc(-1 * var(--pad)) var(--s3); padding: .65rem var(--pad) .5rem; background: var(--paper); color: var(--stamp); font-size: 1.15rem; font-weight: 700; box-shadow: 0 6px 10px -6px #0008; }
+.now { position: sticky; top: 0; z-index: 2; margin: 0 -1rem var(--s3); padding: .65rem 1rem .5rem; background: var(--paper); color: var(--stamp); font-size: 1.15rem; font-weight: 700; box-shadow: 0 6px 10px -6px #0008; }
 .now.ineligible { color: var(--fail); } .now.eligible { color: var(--pass); }
 
 .slips { list-style: none; padding: 0; display: grid; gap: var(--s2); grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr)); }
 .slip, #question { overflow-wrap: anywhere; }
-/* The hole is where the slip was filed. */
-.slip { display: flex; flex-direction: column; gap: var(--s2); padding: 1.1rem 1.25rem 0; background: radial-gradient(circle at calc(100% - 1.5rem) 1.6rem, var(--folder) .4rem, #0003 .42rem, var(--paper) .48rem); }
+.slip { display: flex; flex-direction: column; gap: var(--s2); padding: 2.75rem 1.25rem 0; }
 .id { font-weight: 700; color: var(--stamp); }
 .slip .id { display: inline-block; width: 100%; font-size: 1.6rem; line-height: 1.1; font-stretch: 80%; margin-bottom: .5rem; }
 mark { background: var(--mark); color: inherit; padding-inline: .15em; border-radius: 2px; }
@@ -84,10 +94,11 @@ mark { background: var(--mark); color: inherit; padding-inline: .15em; border-ra
 .note { margin-block: var(--s1) var(--s3); max-width: 65ch; }
 /* Every record in the packet, as a register: only the ones that matter are on paper. */
 .desk { list-style: none; padding: 0; columns: 17rem; column-gap: var(--s3); font-size: 1rem; line-height: 1.4; }
-.desk li { break-inside: avoid; padding: .6rem .75rem; border-top: 1px solid var(--line); color: var(--soft); overflow-wrap: anywhere; }
+.desk li { position: relative; break-inside: avoid; padding: .6rem .6rem .6rem 4rem; border-bottom: 1px solid var(--line); color: var(--soft); overflow-wrap: anywhere; background: linear-gradient(var(--tape), var(--tape)) 3.1rem 0 / 1px 100% no-repeat; }
+.desk .id { position: absolute; left: .75rem; }
 .desk li:not(.seen) .id { color: inherit; }
-.desk li.seen { background: var(--paper); color: var(--ink); margin-bottom: .4rem; border-color: transparent; }
-.desk li.cited { box-shadow: inset 4px 0 0 var(--stamp); padding-left: 1rem; }
+.desk li.seen { background-color: var(--paper); color: var(--ink); }
+.desk .void s { text-decoration: line-through 2px var(--tape); }
 .desk .why { display: block; font-weight: 650; margin-top: .15rem; }
 .desk .cited .why { color: var(--stamp); }
 #rest { display: none; }
@@ -107,19 +118,19 @@ pre { background: var(--ink); color: #e9f0e6; padding: var(--s3); border-radius:
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s1) var(--s3); padding-block: var(--s3); color: var(--soft); }
 
 @media (max-width: 39.99rem) {
-  .case { margin-inline: -1rem; border-radius: 0; }
-  .tabs + .case { margin-top: 0; }
+  /* Stacked slips are strung down their left margin. */
+  .slip { padding: 1rem 1.1rem 0 3rem; } .slip > button { margin-inline: -3rem -1.1rem; }
+  .case .sheet { --at: -2rem; padding-top: 1.25rem; }
   .desk:not(.all) li:not(.seen) { display: none; }
   #rest { display: block; width: 100%; margin-top: var(--s2); }
   form { margin-inline: -1rem; border-radius: 0; } form button { width: 100%; }
   pre { margin-inline: -1rem; border-radius: 0; padding: var(--s2); font-size: .82rem; }
 }
 @media (min-width: 60rem) {
-  header { display: grid; grid-template-columns: 3fr 2fr; column-gap: var(--s4); align-items: end; }
+  header { display: grid; grid-template-columns: 2fr 1fr; column-gap: var(--s4); align-items: end; }
   .bar { grid-column: 1 / -1; }
   .now { display: none; } /* the stamp sits beside the records here */
   .case { grid-template-columns: minmax(19rem, 2fr) 5fr; }
-  .sheet { position: sticky; top: var(--s2); }
   .own, .how { grid-template-columns: 2fr 3fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

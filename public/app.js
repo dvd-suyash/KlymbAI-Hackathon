@@ -29,6 +29,8 @@ function load(c) {
   const slips = [...$("slips").children];
   slips.forEach((s, i) => move(s, [{ transform: `translateY(36px) rotate(${i % 2 ? 2 : -2}deg)`, opacity: 0 }, { transform: "none", opacity: 1 }], 280, i * 70));
   press(slips.length * 70 + 120);
+  const down = innerWidth < 640;
+  move($("tape"), [{ clipPath: down ? "inset(0 0 100% 0)" : "inset(0 100% 0 0)" }, { clipPath: "inset(0)" }], 480, slips.length * 70 + 120);
 }
 
 function reason({ decision, checks }) {
@@ -84,6 +86,32 @@ function editor(item, words, k, slide) {
   return el("div", {}, row, range);
 }
 
+// The red tape: it runs from the verdict through the hole of every record still in the proof, and breaks where one is pulled.
+const svg = (d, cls) => { const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", d); p.setAttribute("class", cls); return p; };
+function string() {
+  const over = $("tape"), under = $("under"), slips = [...$("slips").children], sheet = document.querySelector(".case .sheet"), H = 22;
+  over.replaceChildren(); under.replaceChildren();
+  if (!slips.length) return [];
+  const tie = (d, to = over) => { const g = document.createElementNS("http://www.w3.org/2000/svg", "g"); g.append(svg(d, "cord"), svg(d, "twist")); to.append(g); return g; };
+  const at = (s) => ({ x: s.offsetLeft + H, y: s.offsetTop + H }), out = (s) => s.classList.contains("out");
+  const stacked = innerWidth < 640, beside = sheet.offsetLeft + sheet.offsetWidth < slips[0].offsetLeft, loose = [];
+  const hang = ({ x, y }, way) => { const g = tie(stacked ? `M${x} ${y} q${8 * way} 18 ${3 * way} 38` : `M${x} ${y} q${14 * way} 24 ${38 * way} 15`); g.style.transformOrigin = `${x}px ${y}px`; loose.push(g); };
+  const start = beside ? { x: sheet.offsetLeft + sheet.offsetWidth - H, y: sheet.offsetTop + H } : null, first = at(slips[0]);
+  if (start) out(slips[0]) ? hang(start, 1) : tie(`M${start.x} ${start.y} Q${start.x + 12} ${first.y + 16} ${first.x} ${first.y}`);
+  else if (!out(slips[0])) tie(`M${first.x} ${first.y} q-14 -4 -${H + 4} -16`);
+  slips.forEach((s, i) => {
+    const next = slips[i + 1], a = at(s), b = next && at(next);
+    if (!next) { if (!out(s)) tie(stacked ? `M${a.x} ${a.y} q-9 22 3 46` : `M${a.x} ${a.y} q24 15 52 2`); return; }
+    if (out(s) && out(next)) return;
+    if (out(s)) return hang(b, -1);
+    if (out(next)) return hang(a, 1);
+    if (Math.abs(a.y - b.y) < 8) tie(`M${a.x} ${a.y} Q${(a.x + b.x) / 2} ${a.y + 18} ${b.x} ${b.y}`);
+    else if (Math.abs(a.x - b.x) < 8) tie(`M${a.x} ${a.y} Q${a.x - 9} ${(a.y + b.y) / 2} ${b.x} ${b.y}`);
+    else tie(`M${a.x} ${a.y} L${b.x} ${b.y}`, under); // to the next row, behind the paper
+  });
+  return loose;
+}
+
 function paint(now) {
   $("stamp").textContent = VERDICT[now.decision];
   $("stamp").className = `stamp ${now.decision}`;
@@ -130,6 +158,7 @@ function render() {
     pull.addEventListener("click", () => {
       out ? pulled.delete(id) : pulled.add(id); render();
       move($("slips").children[full.evidence.indexOf(id)], [{ transform: out ? "translateY(-14px) rotate(1.5deg)" : "translateY(10px) rotate(-1.5deg)", opacity: .4 }, { transform: "none", opacity: 1 }], 240);
+      for (const g of string()) move(g, [{ transform: "rotate(38deg)" }, { transform: "rotate(-16deg)" }, { transform: "rotate(7deg)" }, { transform: "none" }], 480);
     });
     const marks = { facts: readOf(id).flatMap((d) => d.facts || []) };
     const slip = el("li", { className: out ? "slip out" : "slip" }, highlighted(current.documents.find((d) => d.id === id), marks), reads, pull);
@@ -153,17 +182,21 @@ function render() {
   $("desk").replaceChildren(...current.documents.map((d) => {
     const read = readOf(d.id)[0], cited = full.evidence.includes(d.id);
     const why = cited ? "Cited" : !read ? "" : read.status === "draft" ? "Draft or withdrawn, not counted" : read.status === "unofficial" ? "Unofficial, not counted" : "Replaced or not needed";
-    return el("li", { className: [read && "seen", cited && "cited"].filter(Boolean).join(" ") },
-      el("span", { className: "id", textContent: d.id + " " }), body(d), ...(why ? [el("span", { className: "why", textContent: why })] : []));
+    const struck = !cited && /^(draft|unofficial)$/.test(read?.status);
+    return el("li", { className: [read && "seen", cited && "cited", struck && "void"].filter(Boolean).join(" ") },
+      el("span", { className: "id", textContent: d.id + " " }), struck ? el("s", { textContent: body(d) }) : body(d), ...(why ? [el("span", { className: "why", textContent: why })] : []));
   }));
 
   $("rest").hidden = about.size >= ids.length;
   $("rest").textContent = $("desk").classList.contains("all") ? "Hide the records set aside" : `Show the other ${ids.length - about.size} records`;
+  string();
   if (focus) (document.querySelector(`[data-k="${CSS.escape(focus)}"]`) || $("slips").querySelector("button") || $("picker").firstChild)?.focus({ preventScroll: true });
 }
 
 $("reset").addEventListener("click", () => load(current));
 $("rest").addEventListener("click", () => { $("desk").classList.toggle("all"); render(); });
+
+new ResizeObserver(() => current && string()).observe(document.querySelector(".case"));
 
 // One-click lies for the live form.
 const LIES = {

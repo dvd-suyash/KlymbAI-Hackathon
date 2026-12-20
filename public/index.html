@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pull the Proof: placement eligibility you can check</title>
 <meta name="description" content="Decides whether a student qualifies for a campus drive, cites the fewest records that prove it, and lets you break the proof yourself.">
-<meta name="theme-color" content="#dde6da">
+<meta name="theme-color" content="#17352a">
 <meta property="og:title" content="Pull the Proof">
 <meta property="og:description" content="Does this student qualify? Get a verdict, the fewest records that prove it, and a way to break the proof.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='8' width='26' height='16' rx='3' fill='none' stroke='%234a2c8f' stroke-width='3'/><path d='M10 16l4 4 8-8' fill='none' stroke='%234a2c8f' stroke-width='3'/></svg>">
@@ -19,11 +19,13 @@
     <nav aria-label="Page"><a href="#own-title">Check a case</a><a href="#how-title">How it works</a><a href="#api">API</a><a href="https://github.com/dvd-suyash/KlymbAI-Hackathon">GitHub</a></nav>
   </div>
   <h1>Placement eligibility, with the proof attached</h1>
-  <p class="lede">For campus placement offices. It reads a student’s records against the company’s final policy, gives a verdict and cites the records behind it. Pull out a record or change a number to test the result.</p>
+  <p class="lede">For campus placement offices. It reads a student’s records against the company’s final policy, gives a verdict and cites the records behind it. Pull out a record and see whether the proof holds.</p>
 </header>
 <main>
   <nav aria-label="Sample cases"><div id="picker" class="tabs"></div></nav>
   <section class="case" aria-labelledby="question">
+    <svg id="under" class="tape" aria-hidden="true"></svg>
+    <svg id="tape" class="tape" aria-hidden="true"></svg>
     <div class="sheet">
       <h2 id="question"></h2>
       <div aria-live="polite">
