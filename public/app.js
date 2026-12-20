@@ -15,7 +15,7 @@ const capital = (s) => s[0].toUpperCase() + s.slice(1);
 const text = (v) => (v && typeof v === "object" ? Object.values(v).map(text).join(". ") : String(v ?? ""));
 const body = ({ id, ...rest }) => text(rest);
 
-let current, docs, pulled, stamped;
+let current, docs, pulled, stamped, view = innerWidth < 640 ? "about" : "all";
 // Short movements when slips are dealt or torn off and when the verdict is stamped; none if the visitor prefers less motion.
 const move = (node, frames, ms, delay = 0) => matchMedia("(prefers-reduced-motion: reduce)").matches || node?.animate(frames, { duration: ms, delay, fill: "backwards", easing: "cubic-bezier(.2, 0, 0, 1)" });
 const press = (delay) => move($("stamp"), [{ transform: "rotate(-9deg) scale(1.35)", opacity: 0 }, { transform: "rotate(-4deg) scale(1)", opacity: 1 }], 220, delay);
@@ -187,14 +187,38 @@ function render() {
       el("span", { className: "id", textContent: d.id + " " }), struck ? el("s", { textContent: body(d) }) : body(d), ...(why ? [el("span", { className: "why", textContent: why })] : []));
   }));
 
-  $("rest").hidden = about.size >= ids.length;
-  $("rest").textContent = $("desk").classList.contains("all") ? "Hide the records set aside" : `Show the other ${ids.length - about.size} records`;
+  const counts = { all: ["All", ids.length], about: ["About this case", about.size], proof: ["Cited", n] };
+  for (const b of $("sort").children) { b.textContent = `${counts[b.dataset.view][0]} (${counts[b.dataset.view][1]})`; b.setAttribute("aria-pressed", b.dataset.view === view); }
+  [...$("desk").children].forEach((li, i) => { li.style.setProperty("--lean", `${((i * 7) % 5 - 2) * 0.55}deg`); li.style.setProperty("--wait", `${-(i * 1.3) % 5}s`); });
   string();
   if (focus) (document.querySelector(`[data-k="${CSS.escape(focus)}"]`) || $("slips").querySelector("button") || $("picker").firstChild)?.focus({ preventScroll: true });
 }
 
 $("reset").addEventListener("click", () => load(current));
-$("rest").addEventListener("click", () => { $("desk").classList.toggle("all"); render(); });
+
+// The desk: slips spread out from one pile when you reach them, and slide to their new places when you sort.
+let spread = null;
+$("desk").classList.add(view);
+const places = () => new Map([...$("desk").children].filter((li) => li.offsetParent).map((li) => [li, [li.offsetLeft, li.offsetTop]]));
+$("sort").addEventListener("click", (e) => {
+  const to = e.target.dataset.view;
+  if (!to || to === view) return;
+  const before = places();
+  $("desk").classList.replace(view, to); view = to;
+  for (const b of $("sort").children) b.setAttribute("aria-pressed", b.dataset.view === view);
+  for (const [li, [x, y]] of places()) {
+    const was = before.get(li);
+    move(li, [was ? { transform: `translate(${was[0] - x}px, ${was[1] - y}px)` } : { transform: "scale(.9)", opacity: 0 }, { transform: "none", opacity: 1 }], 420);
+  }
+});
+new IntersectionObserver(([entry]) => {
+  if (!entry.isIntersecting || !current || spread === current) return;
+  spread = current;
+  const desk = $("desk"), mid = desk.offsetLeft + desk.offsetWidth / 2;
+  let i = 0;
+  for (const [li, [x]] of places()) move(li, [{ transform: `translate(${mid - x - li.offsetWidth / 2}px, 60px) rotate(${(i % 7 - 3) * 5}deg)`, opacity: 0 }, { transform: "none", opacity: 1 }], 480, Math.min(i++ * 18, 400));
+}, { rootMargin: "0px 0px -60px" }).observe($("desk"));
+
 
 new ResizeObserver(() => current && string()).observe(document.querySelector(".case"));
 

@@ -92,16 +92,21 @@ mark { background: var(--mark); color: inherit; padding-inline: .15em; border-ra
 .flips button { color: #fff; }
 
 .note { margin-block: var(--s1) var(--s3); max-width: 65ch; }
-/* Every record in the packet, as a register: only the ones that matter are on paper. */
-.desk { list-style: none; padding: 0; columns: 17rem; column-gap: var(--s3); font-size: 1rem; line-height: 1.4; }
-.desk li { position: relative; break-inside: avoid; padding: .6rem .6rem .6rem 4rem; border-bottom: 1px solid var(--line); color: var(--soft); overflow-wrap: anywhere; background: linear-gradient(var(--tape), var(--tape)) 3.1rem 0 / 1px 100% no-repeat; }
-.desk .id { position: absolute; left: .75rem; }
+/* Every record in the packet, loose on the desk: the ones that matter float above the rest. */
+#sort { margin-bottom: var(--s3); }
+#sort button[aria-pressed=true] { background: var(--stamp); border-color: var(--stamp); color: #fff; }
+.desk { list-style: none; padding: .25rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr)); gap: 1.1rem 1rem; font-size: 1rem; line-height: 1.4; }
+.desk li { position: relative; padding: .8rem 1rem .9rem; border-radius: 2px; background: #ebf1e7; color: var(--soft); box-shadow: 0 1px 2px #1c262040; overflow-wrap: anywhere; rotate: var(--lean); transition: rotate .2s var(--out), scale .2s var(--out), box-shadow .2s var(--out); }
+.desk .id { display: block; font-size: 1.15rem; font-stretch: 80%; line-height: 1.2; margin-bottom: .15rem; }
 .desk li:not(.seen) .id { color: inherit; }
-.desk li.seen { background-color: var(--paper); color: var(--ink); }
+.desk li.seen { z-index: 1; background: var(--paper); color: var(--ink); box-shadow: 0 2px 3px #1c262033, 0 18px 24px -12px #1c262080; animation: float 5s ease-in-out var(--wait) infinite alternate; }
+.desk li.cited { border-top: 5px solid var(--tape); }
 .desk .void s { text-decoration: line-through 2px var(--tape); }
-.desk .why { display: block; font-weight: 650; margin-top: .15rem; }
+.desk .why { display: block; font-weight: 650; margin-top: .25rem; }
 .desk .cited .why { color: var(--stamp); }
-#rest { display: none; }
+@media (hover: hover) { .desk li:hover { z-index: 2; rotate: 0deg; scale: 1.06; box-shadow: 0 2px 4px #1c262033, 0 22px 28px -12px #1c262099; animation-play-state: paused; } }
+.desk.about li:not(.seen), .desk.proof li:not(.cited) { display: none; }
+@keyframes float { from { translate: 0 3px; } to { translate: 0 -7px; } }
 
 .own, .how { display: grid; gap: var(--s4); }
 .own p, .how p { max-width: 55ch; margin-top: var(--s2); }
@@ -121,8 +126,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: va
   /* Stacked slips are strung down their left margin. */
   .slip { padding: 1rem 1.1rem 0 3rem; } .slip > button { margin-inline: -3rem -1.1rem; }
   .case .sheet { --at: -2rem; padding-top: 1.25rem; }
-  .desk:not(.all) li:not(.seen) { display: none; }
-  #rest { display: block; width: 100%; margin-top: var(--s2); }
+  #sort button { flex: 1 1 auto; }
   form { margin-inline: -1rem; border-radius: 0; } form button { width: 100%; }
   pre { margin-inline: -1rem; border-radius: 0; padding: var(--s2); font-size: .82rem; }
 }
@@ -133,4 +137,4 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: va
   .case { grid-template-columns: minmax(19rem, 2fr) 5fr; }
   .own, .how { grid-template-columns: 2fr 3fr; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
