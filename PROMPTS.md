@@ -216,6 +216,10 @@ How this entry was steered, tested and revised. Built on 19 and 20 December 2026
    > it should looks extremely professional, non-vibecoded and also very very industry ready.
 
    The AI replaced slogans with plain wording and added a header with links and a footer. Checking the live page had also shown one answer taking 21.8 seconds: a model was stuck, and the app kept waiting for it after its backup had answered. In a simulated repeat, the fix cut that from 21.5 to 11.0 seconds.
+55. **8:28 PM**
+   > i want you to make this site such that it has absolutely no other resemblance to any other website. make it beautiful and also functional at the same time. [...]
+
+   The AI said it couldn't promise that, and took an idea from the subject instead: Indian office files are tied with red tape. A red string now runs from the verdict through every record that proves it, and breaks where one is pulled out. The full list became a ruled register with drafts and unofficial records struck out.
 
 Four messages are left out: two at my choice, and two because they contained Gemini keys. Short check-ins, such as "is it started?", and a few questions about allowances and Cloudflare's reset aren't listed. The second key message, at about 11:08 PM, gave the AI a key from a separate project. It now serves the live app in place of the first key, and it allowed the full retest below.
 
