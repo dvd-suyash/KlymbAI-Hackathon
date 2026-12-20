@@ -144,6 +144,7 @@ function relevant(question, documents) {
   return documents.filter((d) => {
     if (isHearsay(d) || noSayOnRules(d)) return false;
     const { id, ...fields } = d, text = strings(fields).join(" "), theirs = text.match(ROLL) || [];
+    if (/\bpolicy \(draft\)|^\W*draft\b/i.test(text) || otherProgramme(text, question, documents)) return false; // can't change the answer
     if (theirs.length && rolls.length) return theirs.some((r) => rolls.includes(r));
     return mentions(text, student) || ((mentions(text, drive) || coversAll(text)) && aboutRules(text));
   });
@@ -288,7 +289,10 @@ async function ask(env, model, system, user) {
   return { text: typeof text === "string" ? text : JSON.stringify(text), neurons: res.usage?.neurons || 0 };
 }
 async function readWithModel(env, model, question, documents) {
-  const r = await ask(env, model, SYSTEM, `QUESTION: ${question}\n\nRECORDS (one JSON object per line):\n${documents.map((d) => JSON.stringify(d)).join("\n")}`);
+  // Code picks the records that must be read. Left to choose for itself, the model skips some and has to be asked again.
+  const must = relevant(question, documents).map((d) => d.id);
+  const checklist = must.length ? `\n\nCHECKLIST: ${must.join(", ")} concern this student or this drive. Give exactly one entry for each of them, in this order, even if it adds no rule or fact. Then add any other record that qualifies.` : "";
+  const r = await ask(env, model, SYSTEM, `QUESTION: ${question}\n\nRECORDS (one JSON object per line):\n${documents.map((d) => JSON.stringify(d)).join("\n")}${checklist}`);
   return { docs: parse(r.text, documents, question), neurons: r.neurons };
 }
 
@@ -346,8 +350,6 @@ async function extract(env, question, documents, only, start) {
   }
   // Google reads when both models failed, or when neither gave a reading free of doubts.
   if (!only && env.GEMINI_API_KEY && !sure(best)) best = [best, (await attempt(GOOGLE[0], GOOGLE_BY_MS)) || (!best && (await attempt(GOOGLE[1])))].filter(Boolean).sort((a, b) => a.docs.doubts - b.docs.doubts)[0];
-  // A reading that left out a relevant record gets one more try, without the records that may have distracted it.
-  if (best?.docs.missed) best = [best, await attempt(best.reader, ALL_BY_MS, relevant(question, documents))].filter(Boolean).sort((a, b) => a.docs.doubts - b.docs.doubts)[0];
   // Still skipping one about the student? Plain code reads that record, so a conflict can't go unnoticed.
   if (best?.docs.missed) best.docs.push(...readWithCode(question, official).filter((d) => d.kind === "student" && !best.docs.some((x) => x.id === d.id)));
   // No policy read at all? Take the plain reading of it, or the policy would go uncited.
