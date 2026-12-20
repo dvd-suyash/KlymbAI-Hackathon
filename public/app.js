@@ -16,14 +16,19 @@ const text = (v) => (v && typeof v === "object" ? Object.values(v).map(text).joi
 const body = ({ id, ...rest }) => text(rest);
 
 let current, docs, pulled, stamped;
-// One short movement when the verdict is stamped or a slip is torn off; none if the visitor prefers less motion.
-const move = (node, frames, ms) => matchMedia("(prefers-reduced-motion: reduce)").matches || node?.animate(frames, { duration: ms, easing: "cubic-bezier(.2, 0, 0, 1)" });
+// Short movements when slips are dealt or torn off and when the verdict is stamped; none if the visitor prefers less motion.
+const move = (node, frames, ms, delay = 0) => matchMedia("(prefers-reduced-motion: reduce)").matches || node?.animate(frames, { duration: ms, delay, fill: "backwards", easing: "cubic-bezier(.2, 0, 0, 1)" });
+const press = (delay) => move($("stamp"), [{ transform: "rotate(-9deg) scale(1.35)", opacity: 0 }, { transform: "rotate(-4deg) scale(1)", opacity: 1 }], 220, delay);
 
 function load(c) {
   current = c; docs = structuredClone(c.docs); pulled = new Set();
   names = Object.fromEntries(docs.flatMap((d) => d.rules || []).filter((r) => r.text).map((r) => [r.field, r.text]));
   for (const b of $("picker").children) b.setAttribute("aria-pressed", b.dataset.id === c.case_id);
+  stamped = null;
   render();
+  const slips = [...$("slips").children];
+  slips.forEach((s, i) => move(s, [{ transform: `translateY(36px) rotate(${i % 2 ? 2 : -2}deg)`, opacity: 0 }, { transform: "none", opacity: 1 }], 280, i * 70));
+  press(slips.length * 70 + 120);
 }
 
 function reason({ decision, checks }) {
@@ -57,7 +62,7 @@ function highlighted(doc, read) {
   return p;
 }
 
-function editor(item, words, k) {
+function editor(item, words, k, slide) {
   const numeric = typeof item.value === "number";
   const max = /cgpa/.test(item.field) ? 10 : /percent/.test(item.field) ? 100 : 9999;
   const input = el("input", { value: show(item.value), inputMode: numeric ? "decimal" : "text" });
@@ -69,7 +74,34 @@ function editor(item, words, k) {
     pulled.clear();
     setTimeout(render); // let Tab move the focus first, so it can be restored
   });
-  return el("label", {}, words, input);
+  const row = el("label", {}, words, input);
+  if (!slide) return row;
+  // Dragging only repaints the verdict, so the slider stays under the finger. Letting go redraws the proof.
+  const range = el("input", { type: "range", min: 0, max: 10, step: 0.1, value: item.value, ariaLabel: `${words}, slider` });
+  range.dataset.k = `${k}s`;
+  range.addEventListener("input", () => { item.value = Number(range.value); input.value = show(item.value); pulled.clear(); paint(decide(docs, current.documents.map((d) => d.id))); });
+  range.addEventListener("change", () => setTimeout(render));
+  return el("div", {}, row, range);
+}
+
+function paint(now) {
+  $("stamp").textContent = VERDICT[now.decision];
+  $("stamp").className = `stamp ${now.decision}`;
+  if (stamped && stamped !== now.decision) press();
+  stamped = now.decision;
+  $("now").textContent = `Verdict: ${VERDICT[now.decision]}`;
+  $("now").className = `now ${now.decision}`;
+  $("reason").textContent = reason(now);
+  $("checks").replaceChildren(...now.checks.map((c) => {
+    const li = el("li", { className: c.state }, capital(say(c.rule)), el("b", { textContent: STATE[c.state] }));
+    // Point at a rule and the slips behind it lift.
+    const fields = conditions(c.rule).map((x) => x.field), behind = docs.filter((d) => d.id === c.doc || (d.facts || []).some((f) => fields.includes(f.field))).map((d) => d.id);
+    const lift = (on) => { for (const s of $("slips").children) s.classList.toggle("lit", on && behind.includes(s.dataset.id)); };
+    li.addEventListener("pointerenter", () => lift(true));
+    li.addEventListener("pointerleave", () => lift(false));
+    return li;
+  }));
+  $("reset").hidden = !pulled.size && JSON.stringify(docs) === JSON.stringify(current.docs);
 }
 
 function render() {
@@ -83,15 +115,7 @@ function render() {
   const used = new Set(full.checks.flatMap((c) => conditions(c.rule).map((x) => x.field)));
 
   $("question").textContent = current.question;
-  $("stamp").textContent = VERDICT[now.decision];
-  $("stamp").className = `stamp ${now.decision}`;
-  if (stamped && stamped !== now.decision) move($("stamp"), [{ transform: "rotate(-9deg) scale(1.35)", opacity: 0 }, { transform: "rotate(-4deg) scale(1)", opacity: 1 }], 220);
-  stamped = now.decision;
-  $("now").textContent = `Verdict: ${VERDICT[now.decision]}`;
-  $("now").className = `now ${now.decision}`;
-  $("reason").textContent = reason(now);
-  $("checks").replaceChildren(...now.checks.map((c) => el("li", { className: c.state }, capital(say(c.rule)), el("b", { textContent: STATE[c.state] }))));
-  $("reset").hidden = !pulled.size && JSON.stringify(docs) === JSON.stringify(current.docs);
+  paint(now);
   const n = full.evidence.length;
   $("proof-title").textContent = full.decision === "insufficient_info" ? `What’s unresolved: ${n} of ${ids.length} records` : `The proof: ${n} of ${ids.length} records`;
 
@@ -99,7 +123,7 @@ function render() {
     const out = pulled.has(id), reads = el("div", { className: "reads" });
     if (!out) for (const [i, d] of readOf(id).entries()) {
       (d.rules || []).flatMap(conditions).forEach((r, j) => r.text || reads.append(editor(r, `${label(r.field)} must be ${OPS[r.op]}`, `${id}r${i}${j}`)));
-      (d.facts || []).forEach((f, j) => { if (names[f.field]) reads.append(el("p", { textContent: f.quote })); else if (f.value !== null && used.has(f.field)) reads.append(editor(f, label(f.field), `${id}f${i}${j}`)); });
+      (d.facts || []).forEach((f, j) => { if (names[f.field]) reads.append(el("p", { textContent: f.quote })); else if (f.value !== null && used.has(f.field)) reads.append(editor(f, label(f.field), `${id}f${i}${j}`, f.field === "cgpa" && typeof f.value === "number" && f.value <= 10)); });
     }
     const pull = el("button", { type: "button", textContent: out ? `Put ${id} back` : `Pull out ${id}` });
     pull.dataset.k = `${id}pull`;
@@ -108,7 +132,9 @@ function render() {
       move($("slips").children[full.evidence.indexOf(id)], [{ transform: out ? "translateY(-14px) rotate(1.5deg)" : "translateY(10px) rotate(-1.5deg)", opacity: .4 }, { transform: "none", opacity: 1 }], 240);
     });
     const marks = { facts: readOf(id).flatMap((d) => d.facts || []) };
-    return el("li", { className: out ? "slip out" : "slip" }, highlighted(current.documents.find((d) => d.id === id), marks), reads, pull);
+    const slip = el("li", { className: out ? "slip out" : "slip" }, highlighted(current.documents.find((d) => d.id === id), marks), reads, pull);
+    slip.dataset.id = id;
+    return slip;
   }));
 
   const ways = pulled.size ? [] : flips(docs);
@@ -164,16 +190,17 @@ $("own").addEventListener("submit", async (e) => {
   if (documents.includes(null)) { msg.textContent = "Each line needs an ID and a colon, like “D1: Registrar transcript…”."; return; }
   if (new Set(documents.map((d) => d.id)).size !== documents.length) { msg.textContent = "Two records share an ID. Give each one its own."; return; }
   go.disabled = true; msg.textContent = "Reading the records. This usually takes a few seconds.";
+  const began = Date.now(), clock = setInterval(() => { go.textContent = `Reading… ${((Date.now() - began) / 1000).toFixed(1)} s`; }, 100);
   try {
     const question = $("own-q").value;
     const res = await fetch("/api/context-war?trace", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ case_id: "own", question, documents }) });
     const out = await res.json().catch(() => { throw new Error("the server sent an unreadable reply"); });
     if (!res.ok) throw new Error(out.error);
     load({ case_id: "own", question, documents, docs: out.trace.docs, proof: out.trace.proof });
-    msg.textContent = out.trace.reader === "code-only" ? "The AI reader is unavailable, so a simpler reader was used. It may miss unusual wording." : "";
+    msg.textContent = out.trace.reader === "code-only" ? "The AI reader is unavailable, so a simpler reader was used. It may miss unusual wording." : `Answered in ${((Date.now() - began) / 1000).toFixed(1)} seconds. The verdict is in the folder above.`;
     $("question").scrollIntoView({ block: "center" });
   } catch (err) { msg.textContent = `That didn’t work: ${err.message || "no reply from the server"}. Try again.`; }
-  go.disabled = false;
+  clearInterval(clock); go.textContent = "Check this case"; go.disabled = false;
 });
 
 try {
