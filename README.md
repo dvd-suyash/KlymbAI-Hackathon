@@ -5,14 +5,14 @@ An entry for **Problem 1, Context War** (Klymb Vibe Code Hackathon).
 Given a question and a packet of records, it decides whether a student qualifies for a campus drive and cites the fewest records that prove it. On the page you can pull out a cited record, or edit a fact, and watch the verdict change.
 
 - Live: https://context-war.suyashdwivedi.workers.dev
-- Deployed commit: `921d7f1` (later commits change only this README and the AI-usage log)
+- Deployed commit: `9ae37ab` (later commits change only this README and the AI-usage log)
 
 ## How it works
 
 1. **Filter (code).** Chats, hearsay, personal emails and forms the student filled in are set aside, so no model ever sees them (`src/source.js`). So are policies for companies with a similar name. An official record saying that another spelling or a former name is the student's is followed.
 2. **Three independent looks, at the same time.**
    - **Reader** (`src/reader.js`): Gemini 3.1 Flash-Lite turns records into facts. Code gives it a checklist of records it must cover, and it must quote the words behind every student fact.
-   - **Checker** (`src/check.js`): GLM-4.7-Flash lists every requirement in plain words and settles them one by one. It copes with rules the reader has no fields for, such as a rank or a gap year, and it comes from a different company, so it is less likely to share the reader's mistakes. Code compares the numbers.
+   - **Checker** (`src/check.js`): GLM-4.7-Flash lists every requirement in plain words and settles them one by one. It copes with rules the reader has no fields for, such as a rank or a gap year, and it comes from a different company, so it is less likely to share the reader's mistakes. Code compares the numbers and works out ages from dates of birth.
    - **Decision model**: Gemini Decision 2 picks a verdict and, in the same call, says for each record whether the proof needs it.
 3. **Compare (code).**
    - If the reader and the decision model agree, the answer is ready and nobody waits for the checker.
@@ -69,7 +69,7 @@ node test/live.js http://localhost:8787    # scores the cases using the publishe
 - The model can still misread a record. The quote check catches invented text, not every wrong interpretation.
 - The test cases were written by us, so their scores don't predict the organisers' results.
 - It runs on free AI allowances from Google and Cloudflare, with limits per minute and per day. If one runs out, the other covers for it; after both run out, the code-only reader answers.
-- Arithmetic on dates can still go wrong: one of our own cases, an age limit, was answered wrongly.
+- Code works out ages, but the models do other date arithmetic, so it can still go wrong.
 - Google may use free-tier requests to improve its products, so send only fictional data.
 
 ## Disclosures

@@ -197,9 +197,13 @@ How this entry was steered, tested and revised. Built on 19 and 20 December 2026
 49. **6:47 PM**
    > Shall I write more test cases and then we can test on that and see for really how much it is working and how much it is not working?
 
-   The AI agreed to one last batch, run once on the live site as a measurement, with nothing changed afterwards. Five packets followed.
+   The AI agreed to one last batch, run once on the live site as a measurement, with nothing changed until it was finished. Five packets followed.
 50. **7:12 PM**
    > Publish the prompts. Md with the new results then let's submit
+51. **7:58 PM**
+   > it says i can update for the next 47 minutes. [...] just improve it
+
+   The AI had advised against late changes. It worked on citations and ages only, and deployed after the new version beat the live one.
 
 Four messages are left out: two at my choice, and two because they contained Gemini keys. Short check-ins, such as "is it started?", and a few questions about allowances and Cloudflare's reset aren't listed. The second key message, at about 11:08 PM, gave the AI a key from a separate project. It now serves the live app in place of the first key, and it allowed the full retest below.
 
@@ -392,7 +396,7 @@ After the fixes, 19 small packets on these rulings all scored 100, six of them n
 
 ## The fifth batch: a final measurement
 
-Five new packets, each run once on the deployed site. Nothing was changed before, between or after the runs. The average was **94.0, with all five verdicts right**. The fourth batch had scored 69.6 on its first try.
+Five new packets, each run once on the deployed site. Nothing was changed until all five were done. The average was **94.0, with all five verdicts right**. The fourth batch had scored 69.6 on its first try.
 
 | Packet | Score | What went wrong |
 |---|---|---|
@@ -402,18 +406,32 @@ Five new packets, each run once on the deployed site. Nothing was changed before
 | Two corrections that clash | 91 | Cited one extra record, the student's CGPA |
 | A withdrawn transcript with no replacement | 100 | Nothing |
 
-The three citation slips are still there. Five packets are a small sample: one wrong verdict would have cost 12 to 20 points.
+Five packets are a small sample: one wrong verdict would have cost 12 to 20 points.
+
+## The last change
+
+Prompt 51 led to this. First, the decision model's per-record scores were collected for 230 cases, to see which citation rule fits best.
+
+| What we saw | What we changed |
+|---|---|
+| A needed "no active backlogs" record scored 0.67, just under the 0.7 bar | The bar is 0.6 for `eligible`. It fixed that case and made none of the other 78 eligible ones worse |
+| When two policies clash, the student's own record was cited too | Only the policies are cited |
+| Ages were often wrong by a year | Code works them out and gives them to the checker and the decision model |
+| The notice that the portal uses UTC is still cited | Nothing: the decision model is 99% sure it is needed |
+
+On the same 19 packets, the new version averaged 99.4 with all verdicts right, and the one before it 91.0 with 16 right. Gemini 3.1 was switched off for both. The set includes the fifth batch and small packets written to test these changes, so it favours the new version. Seven of them were older packets, and both versions scored 100 on those.
 
 ## Results and what is still unproven
 
-The first three rows are for the version now deployed. The others are earlier versions, kept for the record.
+The first two rows are for the version now deployed. The others are earlier versions, kept for the record.
 
 | Check | Result |
 |---|---|
-| Code tests | 104 of 104 pass |
-| Deployed site, final version, the fifth batch, first try | 94.0 average, 5 of 5 verdicts right; slowest 5.7 seconds |
-| Deployed site, final version, 8 packets: six on the organisers' rulings and two from my fourth batch | All scored 100; slowest 9.0 seconds |
-| Deployed site, the version before it, 9 packets: my fourth batch after its fixes, and four of the AI's | All scored 100; typically 2.1 seconds, slowest 3.6 |
+| Code tests | 106 of 106 pass |
+| Deployed site, final version, 8 packets: four from the fifth batch, one from the fourth and three on ages and clashes | 98.5 average, all verdicts right; slowest 4.0 seconds |
+| Deployed site, the version before it, the fifth batch, first try | 94.0 average, 5 of 5 verdicts right; slowest 5.7 seconds |
+| Deployed site, the same earlier version, 8 packets: six on the organisers' rulings and two from my fourth batch | All scored 100; slowest 9.0 seconds |
+| Deployed site, an earlier version, 9 packets: my fourth batch after its fixes, and four of the AI's | All scored 100; typically 2.1 seconds, slowest 3.6 |
 | My second batch on the deployed site after the fixes, three runs each | All scored 100 |
 | All 158 cases on each Gemini model, final code, mostly replayed on saved replies | All scored 100, except one reply from the second model that couldn't be read. The fixes were made after seeing these cases, so new ones will score lower |
 | Live cases on the rebuilt version, before its last fixes | 93.9 average over 31 cases |
@@ -424,7 +442,6 @@ The first three rows are for the version now deployed. The others are earlier ve
 | Deployed site, an earlier version, 30 of the hardest cases, answered by the second Gemini model | 99.6 average, 29 perfect, all 30 decisions right |
 | Deployed site, the version before my second batch: the first five packets twice each, and the 21 official-format cases, answered by the Gemini models | All scored 100; the slowest took 4.1 seconds |
 | 43 saved cases, replayed with Gemini 3.1 and Cloudflare mostly unavailable | 98.4 average, 42 verdicts right |
-| An age limit that needs a date of birth | Answered wrongly, not fixed |
 | Many requests arriving within one minute | Not tested on the final version |
 
 We wrote all of these cases ourselves, so the scores don't predict the organisers' results.
