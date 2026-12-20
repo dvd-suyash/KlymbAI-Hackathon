@@ -263,11 +263,21 @@ The AI agreed with all five of my answers before running them, then scored every
 | Our first version of that fix misread "6.9 < 7.0" and turned a right answer wrong | Code takes the direction from the requirement's own words |
 | An admission record was cited although a later order replaced it, which pushed out a needed one | The checker is told to cite only the later one |
 
+A later run on Google's Gemma averaged 67 (3 of 5 perfect). On the other two the checker got no reply in time, and the first reader was wrong.
+
+| What we saw | What we changed |
+|---|---|
+| The app waited up to 17 seconds on a slow checker before trying another model | A backup starts after 8 seconds, and the first usable answer wins |
+
+The AI then wrote 12 more cases and ran them before any fix made for them, again on Google's Gemma: 89 for one reader, 95 with the checker. The first attempt is not counted, because a filler record shared the student's name by mistake. Both readers accepted 2025-26 attendance for a 2026-27 rule, so code now compares the years. That case no longer counts as unseen.
+
+On the morning of 20 December, Cloudflare refused calls for hours after its stated daily reset, although the account showed no usage that day. Gemini's free allowance had been used up by testing. Gemini Helium, a third Google model, averaged 98 on the mock with the checker, but it allows only 20 requests a day, so it isn't used.
+
 ## Results and what is still unproven
 
 | Check | Result |
 |---|---|
-| Code tests | 80 of 80 pass |
+| Code tests | 87 of 87 pass |
 | My second batch on the deployed site after the fixes, three runs each | All scored 100 |
 | All 158 cases on each Gemini model, final code, mostly replayed on saved replies | All scored 100, except one reply from the second model that couldn't be read. The fixes were made after seeing these cases, so new ones will score lower |
 | Live cases on the rebuilt version, before its last fixes | 93.9 average over 31 cases |

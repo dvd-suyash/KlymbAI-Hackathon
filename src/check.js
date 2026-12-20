@@ -25,6 +25,13 @@ function compared({ compare: c, status, requirement }) {
   return (least ? a >= b : a <= b) ? "met" : "not_met";
 }
 
+// "75% attendance in 2026-27" isn't settled by a record that only speaks of 2025-26.
+const years = (text) => [...String(text).matchAll(/\b(20\d\d)\s*[-–\/]\s*(?:20)?(\d\d)\b(?!\s*[-–\/]\s*\d)/g)].filter(([, a, b]) => (Number(a) + 1) % 100 === Number(b)).map(([, a]) => a);
+function otherYear(requirement, texts) {
+  const wanted = years(requirement), found = texts.map(years);
+  return wanted.length > 0 && found.length > 0 && found.every((f) => f.length && !f.some((y) => wanted.includes(y)));
+}
+
 const words = (d) => strings({ ...d, id: "" }).join(" ").trim();
 const arr = (v) => (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]);
 const object = (text) => JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
@@ -60,7 +67,7 @@ export function fromCheck(text, documents) {
   for (const [i, r] of arr(object(text).requirements).entries()) {
     const [rule, ...also] = ids(r?.set_by), records = ids(r?.records).filter((id) => id !== rule && !also.includes(id)), field = `requirement_${i + 1}`;
     if (!rule || !["met", "not_met", "conflict", "unknown"].includes(r.status)) throw new Error("incomplete requirement");
-    const status = compared(r);
+    const status = /^(not_)?met$/.test(r.status) && otherYear(r.requirement, documents.filter((d) => records.includes(String(d.id))).map(words)) ? "unknown" : compared(r);
     if (status !== r.status) doubts++;
     of(rule, "policy").rules.push({ field, op: "==", value: true, text: String(r.requirement ?? "requirement") });
     const add = (id, value, needs = []) => of(id, "student").facts.push({ field, value, quote: String(r.why ?? ""), needs });

@@ -444,3 +444,11 @@ test("code, not the model, compares the numbers", () => {
   for (const words of ["rank within the top 25%", "at least 6 and at most 7"]) assert.equal(status("met", words, { value: 1, limit: 16 }), true);
   assert.equal(status("unknown", "at least 7", { value: 0, limit: 7 }), null);
 });
+test("a record for another academic year doesn't settle a requirement", () => {
+  const value = (requirement, text) => fromCheck(JSON.stringify({ requirements: [{ ...need("met", ["D2"]), requirement }] }), PACKET.documents.map((d) => (d.id === "D2" ? { ...d, text } : d))).find((x) => x.id === "D2").facts[0].value;
+  assert.equal(value("75% attendance in the 2026-27 odd semester", "Attendance, Asha: 88% in 2025-26."), null);
+  assert.equal(value("75% attendance in 2026-27", "Attendance, Asha: 88% in 2026-2027."), true);
+  assert.equal(value("75% attendance in 2026-27", "Attendance, Asha: 60% in 2025/26, 88% in 2026/27."), true);
+  assert.equal(value("75% attendance in 2026-27", "Attendance, Asha: 88%, issued 2026-12-05."), true); // a date, not a year
+  assert.equal(value("CGPA of at least 7.0", "Transcript 2025-26, Asha: CGPA 8.0."), true);
+});
